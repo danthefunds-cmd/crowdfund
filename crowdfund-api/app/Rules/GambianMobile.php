@@ -7,15 +7,19 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * Validates a 9-digit Gambian mobile number (87 / 83 / 86, with or without +220).
- * Old 7-digit numbers get a message pointing to the new format.
+ * Validates a Gambian mobile number (9-digit 87 / 83 / 86, or 7-digit Gamcel 9),
+ * optionally limited to some networks.
  *
- *   'phone' => ['nullable', 'string', new GambianMobile]
- *   'wave'  => ['nullable', 'string', new GambianMobile('Wave number')]
+ *   'phone'     => ['nullable', 'string', new GambianMobile]
+ *   'afrimoney' => ['nullable', 'string', new GambianMobile('AfriMoney number', ['africell'])]
  */
 class GambianMobile implements ValidationRule
 {
-    public function __construct(private readonly ?string $label = null) {}
+    /** @param  list<string>|null  $networks  allowed networks; null = any accepted network */
+    public function __construct(
+        private readonly ?string $label = null,
+        private readonly ?array $networks = null,
+    ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -23,7 +27,7 @@ class GambianMobile implements ValidationRule
             return; // emptiness is handled by required / nullable
         }
 
-        if ($problem = GambianPhone::problem($value)) {
+        if ($problem = GambianPhone::problem($value, $this->networks)) {
             $fail($this->label ? "{$this->label}: {$problem}" : $problem);
         }
     }

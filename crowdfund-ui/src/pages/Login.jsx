@@ -20,7 +20,7 @@ export default function Login({ next }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (mode === 'register' && !phonesValid(form.phone)) {
+    if (mode === 'register' && !phonesValid([form.phone])) {
       setShowErrors(true);
       return;
     }

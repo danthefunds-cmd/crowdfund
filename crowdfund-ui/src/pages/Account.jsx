@@ -4,7 +4,7 @@ import { endSession, updateSessionUser, useSession } from '../auth';
 import Avatar from '../components/Avatar';
 import MethodBadge from '../components/MethodBadge';
 import PhoneField from '../components/PhoneField';
-import { PHONE_OLD_NUMBER, phonesValid } from '../lib';
+import { phonesValid } from '../lib';
 
 function ProfileForm({ token, user, onSaved }) {
   const [name, setName] = useState(user.name);
@@ -16,7 +16,7 @@ function ProfileForm({ token, user, onSaved }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (!phonesValid(phone)) {
+    if (!phonesValid([phone])) {
       setShowErrors(true);
       return;
     }
@@ -49,7 +49,7 @@ function ProfileForm({ token, user, onSaved }) {
         value={phone}
         onChange={(v) => { setPhone(v); setSaved(false); }}
         showError={showErrors}
-        warning={user.phone_needs_update ? `This is your old 7-digit number. ${PHONE_OLD_NUMBER}.` : ''}
+        warning={user.phone_needs_update ? `Please update this number. ${user.phone_issue ?? ''}` : ''}
       />
       {error && <p className="alert alert-error" role="alert">{error}</p>}
       {saved && <p className="alert alert-success" role="status">Your details have been saved.</p>}
@@ -107,7 +107,7 @@ export default function Account() {
 
   async function submit(e) {
     e.preventDefault();
-    if (!phonesValid(...Object.values(numbers))) {
+    if (!phonesValid(...account.payment_numbers.map((p) => [numbers[p.method], p.networks]))) {
       setShowErrors(true);
       return;
     }
@@ -171,8 +171,9 @@ export default function Account() {
           <h2 className="account-section-title">My mobile-money numbers</h2>
           <p className="muted small">
             Donors to your funds send money straight to these numbers, so they are shown on your fund pages
-            together with your name. Use your 9-digit number starting with 87, 83 or 86, with or without +220.
-            Leave a box empty if you don't use that service. You need at least one number to start a fund.
+            together with your name. Use your 9-digit number starting with 87, 83 or 86 (or a 7-digit Gamcel number
+            starting with 9), with or without +220. AfriMoney needs an Africell number (87) and QMoney a QCell number
+            (83). Leave a box empty if you don't use that service. You need at least one number to start a fund.
           </p>
         </div>
 
@@ -194,7 +195,8 @@ export default function Account() {
                 setSaved(false);
               }}
               showError={showErrors}
-              warning={p.needs_update ? `Old 7-digit number: donors can't use it. ${PHONE_OLD_NUMBER}.` : ''}
+              networks={p.networks}
+              warning={p.needs_update ? `Donors can't use this number. ${p.issue ?? ''}` : ''}
             />
           ))
         )}

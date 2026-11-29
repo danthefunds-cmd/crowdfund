@@ -24,14 +24,15 @@ class AccountController extends Controller
 
     /**
      * Save numbers, e.g. {"wave": "871234567", "afrimoney": "", "qmoney": "+220 831 234 567"}.
-     * Numbers must be 9-digit Gambian mobile numbers (87 / 83 / 86).
+     * Numbers must be accepted Gambian mobile numbers on the method's network
+     * (AfriMoney: Africell 87, QMoney: QCell 83, Wave: any).
      * An empty value removes that number. Unknown methods are ignored.
      */
     public function updateNumbers(Request $request): JsonResponse
     {
         $request->validate(
             collect($this->methods->all())
-                ->mapWithKeys(fn (PaymentMethod $m, $key) => [$key => ['nullable', 'string', 'max:30', new GambianMobile("{$m->label()} number")]])
+                ->mapWithKeys(fn (PaymentMethod $m, $key) => [$key => ['nullable', 'string', 'max:30', new GambianMobile("{$m->label()} number", $m->networks())]])
                 ->all()
         );
 
@@ -115,15 +116,19 @@ class AccountController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
-                // Saved before the 9-digit switch: must be updated.
+                // e.g. saved before the 9-digit switch: must be updated.
                 'phone_needs_update' => $user->phone !== null && ! GambianPhone::isCurrent($user->phone),
+                'phone_issue' => $user->phone !== null ? GambianPhone::problem($user->phone) : null,
             ],
             'payment_numbers' => array_values(array_map(fn (PaymentMethod $m) => [
                 'method' => $m->key(),
                 'label' => $m->label(),
                 'number' => $saved[$m->key()] ?? null,
-                // An old 7-digit number: not offered to donors until it's updated.
-                'needs_update' => isset($saved[$m->key()]) && ! GambianPhone::isCurrent($saved[$m->key()]),
+                // Networks this method needs, e.g. ["africell"]; null = any. The form checks with it too.
+                'networks' => $m->networks(),
+                // A saved number donors can't use (old format or wrong network) and why.
+                'needs_update' => $this->methods->numberProblem($m->key(), $saved[$m->key()] ?? null) !== null,
+                'issue' => $this->methods->numberProblem($m->key(), $saved[$m->key()] ?? null),
             ], $this->methods->all())),
         ];
     }

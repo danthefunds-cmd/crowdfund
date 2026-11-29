@@ -24,6 +24,14 @@ interface PaymentMethod
      */
     public function publicDetails(): array;
 
+    /**
+     * Mobile networks whose numbers this method works with, e.g. ['africell']
+     * for AfriMoney; null when any accepted Gambian network works (Wave).
+     *
+     * @return list<string>|null
+     */
+    public function networks(): ?array;
+
     /** Whether this method can take tips (a platform number is configured). */
     public function acceptsTips(): bool;
 

@@ -36,6 +36,11 @@ class ManualTransfer implements PaymentMethod
         ];
     }
 
+    public function networks(): ?array
+    {
+        return $this->config['networks'] ?? null;
+    }
+
     public function acceptsTips(): bool
     {
         return filled($this->config['platform_number'] ?? null);

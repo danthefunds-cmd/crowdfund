@@ -42,7 +42,7 @@ export function PayoutList({ accounts }) {
         <li key={a.method}>
           <span className="muted">{a.label}</span>
           <span className="num">{a.number}</span>
-          {a.needs_update && <span className="small text-danger"> (old 7-digit, not shown to donors)</span>}
+          {a.needs_update && <span className="small text-danger"> (not shown to donors: {a.issue})</span>}
         </li>
       ))}
     </ul>

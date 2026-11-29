@@ -91,7 +91,7 @@ export default function Fund({ id }) {
             <strong>Not taking donations right now.</strong>{' '}
             {fund.is_owner ? (
               <>
-                Donors pay straight to your mobile-money number, and you haven't saved a current 9-digit one.{' '}
+                Donors pay straight to your mobile-money number, and none of your saved numbers can be used right now.{' '}
                 <a href="#/account">Add your number in My account</a>.
               </>
             ) : (

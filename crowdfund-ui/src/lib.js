@@ -115,30 +115,58 @@ export const fundUrl = (id) => `${window.location.origin}${window.location.pathn
 
 /*
  * Gambian mobile numbers: 9 digits since 4 September 2026, starting with
- * 87 (Africell), 83 (QCell) or 86 (Comium), with or without +220.
+ * 87 (Africell), 83 (QCell) or 86 (Comium). Gamcel hasn't migrated yet, so
+ * its 7-digit numbers starting with 9 are accepted too. +220 is optional.
  * Keep in sync with App\Support\GambianPhone in crowdfund-api.
  */
 export const PHONE_OLD_NUMBER = 'Use the new 9-digit number, e.g. 87 XXX XXXX';
-const PHONE_WRONG_PREFIX = 'Gambian mobile numbers start with 87 (Africell), 83 (QCell) or 86 (Comium).';
-const PHONE_INVALID = 'Enter a 9-digit Gambian mobile number, e.g. 87 XXX XXXX.';
-export const PHONE_PLACEHOLDER = 'e.g. 871 234 567';
+const PHONE_WRONG_PREFIX = 'Gambian mobile numbers start with 87 (Africell), 83 (QCell), 86 (Comium) or 9 (Gamcel).';
+const PHONE_INVALID = 'Enter a Gambian mobile number, e.g. 87 XXX XXXX.';
+const PREFIXES = { 87: 'africell', 83: 'qcell', 86: 'comium' };
+const NETWORK_NAMES = { africell: 'Africell', qcell: 'QCell', comium: 'Comium', gamcel: 'Gamcel' };
+const NETWORK_PREFIX = { africell: '87', qcell: '83', comium: '86', gamcel: '9' };
 
-/**
- * Check a typed number. Returns { number: '+220 871 234 567', error: null }
- * when valid, { number: null, error: '…' } when not, and both null when empty.
- */
-export function gambianMobile(input) {
-  const compact = String(input ?? '').trim().replace(/[\s\-.()]/g, '');
-  if (compact === '') return { number: null, error: null };
-  const m = compact.match(/^(?:\+220|00220)?(\d+)$/);
-  if (!m) return { number: null, error: PHONE_INVALID };
-  let digits = m[1];
-  if ((digits.length === 10 || digits.length === 12) && digits.startsWith('220')) digits = digits.slice(3);
-  if (digits.length === 7) return { number: null, error: PHONE_OLD_NUMBER };
-  if (digits.length !== 9) return { number: null, error: PHONE_INVALID };
-  if (!['87', '83', '86'].includes(digits.slice(0, 2))) return { number: null, error: PHONE_WRONG_PREFIX };
-  return { number: `+220 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`, error: null };
+/** e.g. "Use an Africell number starting with 87." */
+function networkMessage(networks) {
+  const parts = networks.map((n) => `${NETWORK_NAMES[n]} number starting with ${NETWORK_PREFIX[n]}`);
+  const article = /^[AEIOU]/i.test(NETWORK_NAMES[networks[0]] ?? '') ? 'an' : 'a';
+  return `Use ${article} ${parts.join(' or ')}.`;
 }
 
-/** True when every given value is empty or a valid number (use before submitting). */
-export const phonesValid = (...values) => values.every((v) => !gambianMobile(v).error);
+/** Placeholder for a phone field, matching the networks it accepts. */
+export const phonePlaceholder = (networks) => (networks?.length === 1 && networks[0] === 'qcell' ? 'e.g. 831 234 567' : 'e.g. 871 234 567');
+
+/**
+ * Check a typed number, optionally limited to some networks (e.g. ['africell']).
+ * Returns { number: '+220 871 234 567', error: null, network: 'africell' } when
+ * valid, { number: null, error: '…' } when not, and all null when empty.
+ */
+export function gambianMobile(input, networks = null) {
+  const fail = (error) => ({ number: null, error, network: null });
+  const compact = String(input ?? '').trim().replace(/[\s\-.()]/g, '');
+  if (compact === '') return { number: null, error: null, network: null };
+  const m = compact.match(/^(?:\+220|00220)?(\d+)$/);
+  if (!m) return fail(PHONE_INVALID);
+  let d = m[1];
+  if ((d.length === 10 || d.length === 12) && d.startsWith('220')) d = d.slice(3);
+
+  let network;
+  let number;
+  if (d.length === 9) {
+    network = PREFIXES[d.slice(0, 2)];
+    if (!network) return fail(PHONE_WRONG_PREFIX);
+    number = `+220 ${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
+  } else if (d.length === 7) {
+    if (!d.startsWith('9')) return fail(PHONE_OLD_NUMBER);
+    network = 'gamcel';
+    number = `+220 ${d.slice(0, 3)} ${d.slice(3)}`;
+  } else {
+    return fail(PHONE_INVALID);
+  }
+
+  if (networks && !networks.includes(network)) return fail(networkMessage(networks));
+  return { number, error: null, network };
+}
+
+/** True when every [value, networks] pair is empty or valid (use before submitting). */
+export const phonesValid = (...fields) => fields.every(([value, networks = null]) => !gambianMobile(value, networks).error);

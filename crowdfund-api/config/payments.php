@@ -34,6 +34,7 @@ return [
         'wave' => [
             'label' => 'Wave',
             'driver' => 'wave',
+            // No 'networks': Wave works with any accepted Gambian network.
             // Platform's own number for optional tips.
             'platform_number' => env('PLATFORM_WAVE'),
             'platform_account_name' => env('PLATFORM_WAVE_NAME', 'Crowdfund'),
@@ -41,6 +42,8 @@ return [
         'afrimoney' => [
             'label' => 'AfriMoney',
             'driver' => 'manual',
+            // AfriMoney runs on Africell, so owners need an 87 number.
+            'networks' => ['africell'],
             // Platform's own number for optional tips.
             'platform_number' => env('PLATFORM_AFRIMONEY'),
             'platform_account_name' => env('PLATFORM_AFRIMONEY_NAME', 'Crowdfund'),
@@ -48,6 +51,8 @@ return [
         'qmoney' => [
             'label' => 'QMoney',
             'driver' => 'manual',
+            // QMoney runs on QCell, so owners need an 83 number.
+            'networks' => ['qcell'],
             // Platform's own number for optional tips.
             'platform_number' => env('PLATFORM_QMONEY'),
             'platform_account_name' => env('PLATFORM_QMONEY_NAME', 'Crowdfund'),
