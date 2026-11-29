@@ -10,3 +10,6 @@
 node_modules/
 vendor/
 dist/
+
+# Original source photos (the site uses the resized copies in crowdfund-ui/public/images/hero)
+demo-images/

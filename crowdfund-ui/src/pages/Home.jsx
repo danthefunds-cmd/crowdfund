@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getCampaigns } from '../api';
 import FundCard from '../components/FundCard';
 import FundImage from '../components/FundImage';
+import HeroSlideshow from '../components/HeroSlideshow';
 import Icon from '../components/Icon';
 import MethodBadge from '../components/MethodBadge';
 import { formatMoney } from '../lib';
@@ -26,6 +27,66 @@ const STEPS = [
 
 const METHODS = ['wave', 'afrimoney', 'qmoney'];
 
+const START = { label: 'Start a fund', href: '#/start' };
+
+// Photos live in public/images/hero. imagePosition picks which part of the photo stays in view when cropped.
+const HERO_SLIDES = [
+  {
+    id: 'school',
+    image: '/images/hero/children.webp',
+    alt: 'A group of laughing children reaching toward the camera',
+    imagePosition: 'center 40%',
+    title: 'Help a child start school strong',
+    text: 'Raise money for school fees, uniforms and books, and share it with the people who care.',
+    action: START,
+  },
+  {
+    id: 'health',
+    image: '/images/hero/clinic.webp',
+    alt: 'A health worker listening to a baby’s heartbeat while the mother holds the child',
+    imagePosition: '60% 35%',
+    title: 'Medical bills shouldn’t stand in the way of care',
+    text: 'Start a fund for a hospital visit, medicine or an operation. Friends can give in seconds with mobile money.',
+    action: START,
+  },
+  {
+    id: 'farm',
+    image: '/images/hero/farm.webp',
+    alt: 'Farmers working together in a maize field',
+    imagePosition: 'center 78%',
+    title: 'Back a farm through to harvest',
+    text: 'Seeds, tools and fertiliser: bring your community together behind the season ahead.',
+    action: START,
+  },
+  {
+    id: 'water',
+    image: '/images/hero/water.webp',
+    alt: 'Clean water running from an outdoor tap into a child’s cupped hands',
+    imagePosition: 'center 60%',
+    title: 'Bring clean water closer to home',
+    text: 'Raise money for a tap, a well or repairs for your compound or village.',
+    action: START,
+  },
+  {
+    id: 'relief',
+    image: '/images/hero/relief.webp',
+    alt: 'Volunteers standing beside donated water and supplies',
+    imagePosition: 'center 55%',
+    title: 'When disaster strikes, neighbours step in',
+    text: 'After a flood or a fire, a fund lets family and friends send help fast.',
+    action: START,
+  },
+  {
+    id: 'together',
+    image: '/images/hero/supplies.webp',
+    alt: 'A crowd of volunteers sorting boxes of donated food and water',
+    imagePosition: 'center 52%',
+    title: 'Small gifts add up to real help',
+    text: 'Every dalasi counts. Share your fund on WhatsApp and watch the support grow.',
+    action: START,
+  },
+];
+
 export default function Home() {
   const [funds, setFunds] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,6 +106,10 @@ export default function Home() {
 
   return (
     <>
+      <div className="container slideshow-wrap">
+        <HeroSlideshow slides={HERO_SLIDES} interval={5000} label="Ways to raise money" />
+      </div>
+
       <section className="hero">
         <div className="container hero-inner">
           <div className="hero-copy">

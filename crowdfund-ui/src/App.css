@@ -3020,3 +3020,209 @@ select:focus {
 .text-danger {
   color: var(--danger);
 }
+
+/* =========================================================
+   Hero slideshow (components/HeroSlideshow.jsx)
+   Phones: photo on top, text below. Wide screens: text left, photo right.
+   ========================================================= */
+.slideshow-wrap {
+  padding-top: 20px;
+}
+
+.slideshow {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-warm);
+  box-shadow: var(--shadow-sm);
+  touch-action: pan-y; /* let the page scroll vertically; horizontal swipes change slides */
+}
+
+/* All slides share one grid cell, so the box is as tall as the tallest slide and never jumps. */
+.slideshow-track {
+  display: grid;
+}
+
+.slide {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.slide.is-active {
+  z-index: 1;
+  opacity: 1;
+}
+
+.slide-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--green-soft);
+}
+
+/* Absolutely positioned so a tall (portrait) photo fills the panel without making the slide taller. */
+.slide-media img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.slide-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 20px 84px; /* bottom room for the controls */
+}
+
+.slide-title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: clamp(1.6rem, 6vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.slide-text {
+  margin: 0;
+  max-width: 32rem;
+  color: var(--muted);
+  font-size: clamp(1rem, 2.6vw, 1.1rem);
+}
+
+.slide-action {
+  margin-top: 8px;
+}
+
+.slideshow-controls {
+  position: absolute;
+  z-index: 2;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slideshow-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--text-strong);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.slideshow-btn:hover {
+  border-color: var(--green);
+  color: var(--green-text);
+}
+
+.slideshow-btn:focus-visible,
+.slideshow-dot:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.slideshow-toggle {
+  margin-left: auto;
+}
+
+.slideshow-dots {
+  display: flex;
+  align-items: center;
+}
+
+/* 24px tap target around a small visible dot. */
+.slideshow-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  cursor: pointer;
+}
+
+.slideshow-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: #c9cbc6;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.slideshow-dot:hover::before {
+  background: var(--muted);
+}
+
+.slideshow-dot.is-active {
+  width: 34px;
+}
+
+.slideshow-dot.is-active::before {
+  width: 24px;
+  background: var(--green);
+}
+
+@media (max-width: 480px) {
+  .slide-action {
+    align-self: stretch;
+  }
+}
+
+@media (min-width: 860px) {
+  .slideshow-wrap {
+    padding-top: 32px;
+  }
+
+  .slide {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    min-height: 460px;
+  }
+
+  .slide-media {
+    order: 2;
+    aspect-ratio: auto;
+  }
+
+  .slide-copy {
+    justify-content: center;
+    gap: 16px;
+    padding: 48px 48px 104px;
+  }
+
+  .slideshow-controls {
+    left: 48px;
+    right: auto;
+    bottom: 36px;
+    /* keep the controls inside the text column */
+    width: calc(100% / 2.15 - 96px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slideshow-dot::before {
+    transition: none;
+  }
+}
