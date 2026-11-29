@@ -1,0 +1,202 @@
+import { useEffect, useState } from 'react';
+import { getAccount, savePaymentNumbers, saveProfile } from '../api';
+import { endSession, updateSessionUser, useSession } from '../auth';
+import Avatar from '../components/Avatar';
+import MethodBadge from '../components/MethodBadge';
+
+function ProfileForm({ token, user, onSaved }) {
+  const [name, setName] = useState(user.name);
+  const [phone, setPhone] = useState(user.phone ?? '');
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSaved(false);
+    try {
+      const res = await saveProfile(token, { name, phone });
+      setPhone(res.user.phone ?? '');
+      onSaved(res);
+      setSaved(true);
+    } catch (err) {
+      if (err.status === 401) endSession();
+      else setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="card stack" onSubmit={submit}>
+      <h2 className="account-section-title">My details</h2>
+      <label className="field">
+        Name
+        <input value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} required maxLength={255} autoComplete="name" />
+      </label>
+      <label className="field">
+        <span>
+          Phone number <span className="optional">(optional)</span>
+        </span>
+        <input
+          type="tel"
+          inputMode="tel"
+          value={phone}
+          onChange={(e) => { setPhone(e.target.value); setSaved(false); }}
+          maxLength={30}
+          autoComplete="tel"
+          placeholder="e.g. 712 3456"
+        />
+      </label>
+      {error && <p className="alert alert-error" role="alert">{error}</p>}
+      {saved && <p className="alert alert-success" role="status">Your details have been saved.</p>}
+      <button type="submit" className="btn btn-primary" disabled={saving}>
+        {saving ? 'Saving…' : 'Save details'}
+      </button>
+    </form>
+  );
+}
+
+export default function Account() {
+  const session = useSession();
+  const [account, setAccount] = useState(null);
+  const [numbers, setNumbers] = useState({});
+  const [loadError, setLoadError] = useState('');
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const token = session?.token;
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    getAccount(token)
+      .then((res) => {
+        if (cancelled) return;
+        setAccount(res);
+        setNumbers(Object.fromEntries(res.payment_numbers.map((p) => [p.method, p.number ?? ''])));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.status === 401) endSession();
+        else setLoadError(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  if (!session) {
+    return (
+      <div className="section container narrow">
+        <div className="card stack center">
+          <h1 className="page-title">My account</h1>
+          <p className="muted">Log in to see your account and save your mobile-money numbers.</p>
+          <a href={`#/login?next=${encodeURIComponent('/account')}`} className="btn btn-primary btn-block">
+            Log in or create an account
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSaved(false);
+    try {
+      const res = await savePaymentNumbers(token, numbers);
+      setAccount(res);
+      // Show the numbers the way the server stored them (e.g. "+220 712 3456").
+      setNumbers(Object.fromEntries(res.payment_numbers.map((p) => [p.method, p.number ?? ''])));
+      setSaved(true);
+    } catch (err) {
+      if (err.status === 401) endSession();
+      else setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="section container account-page">
+      <header className="page-head">
+        <h1>My account</h1>
+      </header>
+
+      {loadError && <p className="alert alert-error" role="alert">{loadError}</p>}
+
+      <section className="card account-profile">
+        <Avatar name={session.user.name} size={56} />
+        <div className="grow">
+          <p className="account-name">{session.user.name}</p>
+          <p className="muted small">{session.user.email}</p>
+        </div>
+        <button type="button" className="btn btn-ghost btn-small" onClick={endSession}>
+          Log out
+        </button>
+      </section>
+
+      {account && (
+        <ProfileForm
+          token={token}
+          user={account.user}
+          onSaved={(res) => {
+            setAccount(res);
+            updateSessionUser(res.user);
+          }}
+        />
+      )}
+
+      <form className="card stack" onSubmit={submit}>
+        <div>
+          <h2 className="account-section-title">My mobile-money numbers</h2>
+          <p className="muted small">
+            Save your Wave, AfriMoney and QMoney numbers. Gambian numbers only: 7 digits, with or without +220.
+            Leave a box empty if you don't use that service.
+          </p>
+        </div>
+
+        {!account && !loadError ? (
+          <p className="muted">Loading…</p>
+        ) : (
+          account?.payment_numbers.map((p) => (
+            <label key={p.method} className="field number-field">
+              <span className="number-label">
+                <MethodBadge method={p.method} />
+                {p.label} number
+              </span>
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                maxLength={30}
+                placeholder="e.g. 712 3456"
+                value={numbers[p.method] ?? ''}
+                onChange={(e) => {
+                  setNumbers({ ...numbers, [p.method]: e.target.value });
+                  setSaved(false);
+                }}
+              />
+            </label>
+          ))
+        )}
+
+        {error && <p className="alert alert-error" role="alert">{error}</p>}
+        {saved && (
+          <p className="alert alert-success" role="status">
+            Your numbers have been saved.
+          </p>
+        )}
+
+        <button type="submit" className="btn btn-primary btn-lg" disabled={saving || !account}>
+          {saving ? 'Saving…' : 'Save numbers'}
+        </button>
+      </form>
+    </div>
+  );
+}

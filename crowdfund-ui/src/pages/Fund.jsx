@@ -1,0 +1,188 @@
+import { useEffect, useState } from 'react';
+import { getCampaign, getPaymentMethods } from '../api';
+import { useSession } from '../auth';
+import Avatar from '../components/Avatar';
+import DonateSheet from '../components/DonateSheet';
+import FundImage from '../components/FundImage';
+import Icon from '../components/Icon';
+import MethodCard from '../components/MethodCard';
+import ProgressBar from '../components/ProgressBar';
+import ReportSheet from '../components/ReportSheet';
+import ShareButtons from '../components/ShareButtons';
+import { formatMoney, percentRaised, timeAgo } from '../lib';
+
+export default function Fund({ id }) {
+  const session = useSession();
+  const token = session?.token;
+  const [fund, setFund] = useState(null);
+  const [methods, setMethods] = useState([]);
+  const [error, setError] = useState('');
+  const [donating, setDonating] = useState(null); // null | { method }
+  const [reporting, setReporting] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setFund(null);
+    setError('');
+    Promise.all([getCampaign(id, token), getPaymentMethods()])
+      .then(([f, m]) => {
+        if (cancelled) return;
+        setFund(f);
+        setMethods(m.methods);
+        document.title = `${f.title} · Crowdfund`;
+      })
+      .catch((err) => !cancelled && setError(err.status === 404 ? 'This fund could not be found.' : err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [id, token]);
+
+  if (error) {
+    return (
+      <div className="section container">
+        <div className="empty-state">
+          <p>{error}</p>
+          <a href="#/help" className="btn btn-primary">
+            See all funds
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (!fund) {
+    return (
+      <div className="section container" aria-busy="true">
+        <div className="fund-layout">
+          <div className="fund-main">
+            <div className="fund-hero-image skeleton" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const pct = percentRaised(fund);
+  // Pending (waiting for approval) or hidden funds are only shown to their owner / admins, and can't take donations.
+  const isLive = fund.status === 'active' || fund.status === 'completed';
+  const openDonate = (method = '') => isLive && setDonating({ method });
+  const organizer = fund.organizer_name || 'Fund organizer';
+
+  return (
+    <div className="fund-page">
+      <div className="container section">
+        <a href="#/help" className="back-link">
+          <Icon name="arrowLeft" size={16} /> All funds
+        </a>
+
+        {!isLive && (
+          <div className={`notice ${fund.status === 'hidden' ? 'notice-danger' : 'notice-wait'}`} role="status">
+            <strong>{fund.status === 'hidden' ? 'This fund is hidden.' : 'Waiting for approval.'}</strong>{' '}
+            {fund.status === 'hidden'
+              ? 'It is not shown on the site and cannot take donations.'
+              : 'Only you can see this page for now. It will appear on the site, and can take donations, once our team approves it.'}
+          </div>
+        )}
+
+        <div className="fund-layout">
+          <div className="fund-photo-area">
+            <FundImage fund={fund} className="fund-hero-image" eager />
+          </div>
+
+          <div className="fund-title-area">
+            <h1 className="fund-title">{fund.title}</h1>
+            <div className="organizer">
+              <Avatar name={organizer} size={48} />
+              <p>
+                <strong>{organizer}</strong> is organizing this fund
+              </p>
+            </div>
+          </div>
+
+          <aside className="donate-box" aria-label="Donate">
+            <p className="donate-box-raised">
+              <strong>{formatMoney(fund.raised_amount)}</strong> raised of {formatMoney(fund.goal_amount)} goal
+            </p>
+            <ProgressBar percent={pct} size="lg" />
+            <p className="donate-box-count">
+              {fund.donations_count} {fund.donations_count === 1 ? 'donation' : 'donations'} · {Math.floor(pct)}% of goal
+            </p>
+
+            <button type="button" className="btn btn-primary btn-xl btn-block" onClick={() => openDonate()} disabled={!isLive}>
+              {isLive ? 'Donate now' : 'Not open for donations yet'}
+            </button>
+            <ShareButtons fund={fund} />
+
+            <div className="pay-choices">
+              <p className="pay-choices-label">Pay with</p>
+              <div className="method-cards">
+                {methods.map((m) => (
+                  <MethodCard key={m.key} method={m} onClick={() => openDonate(m.key)} />
+                ))}
+              </div>
+            </div>
+
+            <div className="recent">
+              <h2 className="recent-title">Recent donations</h2>
+              {fund.recent_donations.length === 0 ? (
+                <p className="muted small">No donations yet. Be the first to give!</p>
+              ) : (
+                <ul className="recent-list">
+                  {fund.recent_donations.map((d) => (
+                    <li key={d.id}>
+                      <Avatar name={d.donor_name} anonymous={!d.donor_name} size={40} />
+                      <div>
+                        <p className="recent-name">{d.donor_name || 'Anonymous'}</p>
+                        <p className="recent-meta">
+                          <strong>{formatMoney(d.amount)}</strong> · {timeAgo(d.created_at)}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <p className="trust-note">
+              <Icon name="shield" size={18} />
+              Every donation is checked by our team before it is added to the total.
+            </p>
+          </aside>
+
+          <div className="fund-story-area">
+            <h2 className="story-title">Story</h2>
+            <p className="story">{fund.description}</p>
+            <p className="muted small">Created {timeAgo(fund.created_at)}</p>
+            <div className="report-row" hidden={!isLive}>
+              <button type="button" className="report-btn" onClick={() => setReporting(true)}>
+                <Icon name="flag" size={16} />
+                Report this fund
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mobile-donate-bar" hidden={!isLive}>
+        <div className="mobile-donate-info">
+          <strong>{formatMoney(fund.raised_amount)}</strong>
+          <span>raised of {formatMoney(fund.goal_amount)}</span>
+        </div>
+        <button type="button" className="btn btn-primary btn-lg" onClick={() => openDonate()}>
+          Donate
+        </button>
+      </div>
+
+      {reporting && <ReportSheet fund={fund} onClose={() => setReporting(false)} />}
+
+      {donating && (
+        <DonateSheet
+          campaign={fund}
+          methods={methods}
+          initialMethod={donating.method}
+          onClose={() => setDonating(null)}
+        />
+      )}
+    </div>
+  );
+}
