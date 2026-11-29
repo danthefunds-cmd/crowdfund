@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { createCampaign, getAccount } from '../api';
 import { endSession, useSession } from '../auth';
 import { shrinkImage } from '../lib';
+import { CATEGORIES } from '../site';
 import Icon from './Icon';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp';
-const EMPTY = { title: '', organizer_name: '', goal_amount: '', description: '' };
+const EMPTY = { title: '', category: '', organizer_name: '', goal_amount: '', description: '' };
 
 export default function StartFundForm({ startOpen = false, onCreated }) {
   const session = useSession();
@@ -189,6 +190,19 @@ export default function StartFundForm({ startOpen = false, onCreated }) {
               maxLength={255}
               placeholder="e.g. Help Awa finish nursing school"
             />
+          </label>
+          <label className="field">
+            Category
+            <select value={form.category} onChange={update('category')} required>
+              <option value="" disabled>
+                Choose a category
+              </option>
+              {CATEGORIES.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
           </label>
           <div className="field-row">
             <label className="field">

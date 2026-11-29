@@ -91,6 +91,7 @@ class FundController extends Controller
         return [
             'id' => $c->id,
             'title' => $c->title,
+            'category' => $c->category,
             'organizer_name' => $c->organizer_name,
             'owner' => $c->owner ? ['id' => $c->owner->id, 'name' => $c->owner->name, 'email' => $c->owner->email] : null,
             'goal_amount' => $goal,

@@ -10,6 +10,7 @@ import ProgressBar from '../components/ProgressBar';
 import ReportSheet from '../components/ReportSheet';
 import ShareButtons from '../components/ShareButtons';
 import { formatMoney, percentRaised, timeAgo } from '../lib';
+import { categoryLabel } from '../site';
 
 export default function Fund({ id }) {
   const session = useSession();
@@ -40,7 +41,7 @@ export default function Fund({ id }) {
       <div className="section container">
         <div className="empty-state">
           <p>{error}</p>
-          <a href="#/help" className="btn btn-primary">
+          <a href="#/browse" className="btn btn-primary">
             See all funds
           </a>
         </div>
@@ -72,7 +73,7 @@ export default function Fund({ id }) {
   return (
     <div className="fund-page">
       <div className="container section">
-        <a href="#/help" className="back-link">
+        <a href="#/browse" className="back-link">
           <Icon name="arrowLeft" size={16} /> All funds
         </a>
 
@@ -105,6 +106,9 @@ export default function Fund({ id }) {
           </div>
 
           <div className="fund-title-area">
+            <a href={`#/browse?category=${fund.category}`} className="category-tag">
+              {categoryLabel(fund.category)}
+            </a>
             <h1 className="fund-title">{fund.title}</h1>
             <div className="organizer">
               <Avatar name={organizer} size={48} />

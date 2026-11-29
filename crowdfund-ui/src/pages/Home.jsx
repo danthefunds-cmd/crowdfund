@@ -28,7 +28,7 @@ const METHODS = ['wave', 'afrimoney', 'qmoney'];
 
 const ACTIONS = [
   { label: 'Start a fund', href: '#/start' },
-  { label: 'Help Now', href: '#/help', variant: 'outline' },
+  { label: 'Help Now', href: '#/browse', variant: 'outline' },
 ];
 
 // Photos live in public/images/hero. imagePosition picks which part of the photo stays in view when cropped.
@@ -161,6 +161,11 @@ export default function Home() {
               </li>
             ))}
           </ol>
+          <p className="center">
+            <a href="#/how-it-works" className="link-arrow">
+              More about how it works <Icon name="arrowRight" size={16} />
+            </a>
+          </p>
         </div>
       </section>
 
@@ -168,7 +173,7 @@ export default function Home() {
         <div className="container">
           <div className="section-head">
             <h2 className="section-title">Featured funds</h2>
-            <a href="#/help" className="link-arrow">
+            <a href="#/browse" className="link-arrow">
               See all <Icon name="arrowRight" size={16} />
             </a>
           </div>
@@ -203,8 +208,8 @@ export default function Home() {
               <h2>Ready to make a difference?</h2>
               <p>Every dalasi counts. Find a fund and give today.</p>
             </div>
-            <a href="#/help" className="btn btn-white btn-lg">
-              Help Now
+            <a href="#/browse" className="btn btn-white btn-lg">
+              Browse funds
             </a>
           </div>
         </div>

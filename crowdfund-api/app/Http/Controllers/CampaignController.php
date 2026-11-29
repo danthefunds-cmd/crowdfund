@@ -10,6 +10,7 @@ use App\Payments\PaymentMethods;
 use App\Support\FundImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CampaignController extends Controller
@@ -40,12 +41,15 @@ class CampaignController extends Controller
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', Rule::in(array_keys(Campaign::CATEGORIES))],
             'organizer_name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:5000'],
             'goal_amount' => ['required', 'numeric', 'min:1', 'max:9999999999'],
             // PHP's default upload limit is 2 MB; the website shrinks photos before sending.
             'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
+            'category.required' => 'Please choose a category for your fund.',
+            'category.in' => 'Please choose a category from the list.',
             'image.max' => 'The photo must be smaller than 2 MB.',
             'image.uploaded' => 'The photo could not be uploaded. Try a smaller picture.',
         ]);
@@ -122,6 +126,7 @@ class CampaignController extends Controller
         return [
             'id' => $campaign->id,
             'title' => $campaign->title,
+            'category' => $campaign->category,
             'organizer_name' => $campaign->organizer_name,
             'description' => $campaign->description,
             'goal_amount' => (float) $campaign->goal_amount,

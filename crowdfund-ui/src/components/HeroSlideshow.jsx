@@ -42,7 +42,7 @@ function usePageHidden() {
  *       text: 'Optional line under the headline.',
  *       actions: [                           // buttons; the first is the main one unless a variant is given
  *         { label: 'Start a fund', href: '#/start' },
- *         { label: 'Help Now', href: '#/help', variant: 'outline' },
+ *         { label: 'Help Now', href: '#/browse', variant: 'outline' },
  *       ],
  *     }]}
  *     footer={<p>Shown under the buttons on every slide</p>}  // optional

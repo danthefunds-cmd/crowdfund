@@ -17,7 +17,19 @@ class Campaign extends Model
     public const STATUS_COMPLETED = 'completed'; // live, confirmed donations reached the goal
     public const STATUS_HIDDEN = 'hidden';       // hidden by an admin
 
-    protected $fillable = ['title', 'organizer_name', 'description', 'goal_amount', 'image_path'];
+    /** Fund categories. Keep in sync with CATEGORIES in crowdfund-ui/src/site.js. */
+    public const CATEGORIES = [
+        'medical' => 'Medical',
+        'education' => 'Education',
+        'emergency' => 'Emergency',
+        'community' => 'Community',
+        'farming' => 'Farming',
+        'funeral' => 'Funeral & memorial',
+        'business' => 'Small business',
+        'other' => 'Other',
+    ];
+
+    protected $fillable = ['title', 'category', 'organizer_name', 'description', 'goal_amount', 'image_path'];
 
     protected $casts = [
         'goal_amount' => 'float',

@@ -89,6 +89,7 @@ class AccountController extends Controller
             ->map(fn (Campaign $c) => [
                 'id' => $c->id,
                 'title' => $c->title,
+                'category' => $c->category,
                 'organizer_name' => $c->organizer_name,
                 'goal_amount' => (float) $c->goal_amount,
                 'raised_amount' => (float) ($c->raised_amount ?? 0),

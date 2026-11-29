@@ -1,4 +1,5 @@
 import { formatMoney, percentRaised } from '../lib';
+import { categoryLabel } from '../site';
 import FundImage from './FundImage';
 import ProgressBar from './ProgressBar';
 
@@ -7,6 +8,7 @@ export default function FundCard({ fund }) {
     <a href={`#/fund/${fund.id}`} className="fund-card">
       <FundImage fund={fund} className="fund-card-image" />
       <div className="fund-card-body">
+        <span className="category-tag">{categoryLabel(fund.category)}</span>
         <h3 className="fund-card-title">{fund.title}</h3>
         <p className="fund-card-organizer">by {fund.organizer_name || 'Fund organizer'}</p>
         <ProgressBar percent={percentRaised(fund)} size="sm" />
