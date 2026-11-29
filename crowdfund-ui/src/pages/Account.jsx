@@ -3,6 +3,8 @@ import { getAccount, savePaymentNumbers, saveProfile } from '../api';
 import { endSession, updateSessionUser, useSession } from '../auth';
 import Avatar from '../components/Avatar';
 import MethodBadge from '../components/MethodBadge';
+import PhoneField from '../components/PhoneField';
+import { PHONE_OLD_NUMBER, phonesValid } from '../lib';
 
 function ProfileForm({ token, user, onSaved }) {
   const [name, setName] = useState(user.name);
@@ -10,9 +12,14 @@ function ProfileForm({ token, user, onSaved }) {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
+    if (!phonesValid(phone)) {
+      setShowErrors(true);
+      return;
+    }
     setSaving(true);
     setError('');
     setSaved(false);
@@ -36,20 +43,14 @@ function ProfileForm({ token, user, onSaved }) {
         Name
         <input value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} required maxLength={255} autoComplete="name" />
       </label>
-      <label className="field">
-        <span>
-          Phone number <span className="optional">(optional)</span>
-        </span>
-        <input
-          type="tel"
-          inputMode="tel"
-          value={phone}
-          onChange={(e) => { setPhone(e.target.value); setSaved(false); }}
-          maxLength={30}
-          autoComplete="tel"
-          placeholder="e.g. 712 3456"
-        />
-      </label>
+      <PhoneField
+        label="Phone number"
+        optional
+        value={phone}
+        onChange={(v) => { setPhone(v); setSaved(false); }}
+        showError={showErrors}
+        warning={user.phone_needs_update ? `This is your old 7-digit number. ${PHONE_OLD_NUMBER}.` : ''}
+      />
       {error && <p className="alert alert-error" role="alert">{error}</p>}
       {saved && <p className="alert alert-success" role="status">Your details have been saved.</p>}
       <button type="submit" className="btn btn-primary" disabled={saving}>
@@ -67,6 +68,7 @@ export default function Account() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
 
   const token = session?.token;
 
@@ -105,13 +107,17 @@ export default function Account() {
 
   async function submit(e) {
     e.preventDefault();
+    if (!phonesValid(...Object.values(numbers))) {
+      setShowErrors(true);
+      return;
+    }
     setSaving(true);
     setError('');
     setSaved(false);
     try {
       const res = await savePaymentNumbers(token, numbers);
       setAccount(res);
-      // Show the numbers the way the server stored them (e.g. "+220 712 3456").
+      // Show the numbers the way the server stored them (e.g. "+220 871 234 567").
       setNumbers(Object.fromEntries(res.payment_numbers.map((p) => [p.method, p.number ?? ''])));
       setSaved(true);
     } catch (err) {
@@ -165,8 +171,8 @@ export default function Account() {
           <h2 className="account-section-title">My mobile-money numbers</h2>
           <p className="muted small">
             Donors to your funds send money straight to these numbers, so they are shown on your fund pages
-            together with your name. Gambian numbers only: 7 digits, with or without +220. Leave a box empty if
-            you don't use that service. You need at least one number to start a fund.
+            together with your name. Use your 9-digit number starting with 87, 83 or 86, with or without +220.
+            Leave a box empty if you don't use that service. You need at least one number to start a fund.
           </p>
         </div>
 
@@ -174,24 +180,22 @@ export default function Account() {
           <p className="muted">Loading…</p>
         ) : (
           account?.payment_numbers.map((p) => (
-            <label key={p.method} className="field number-field">
-              <span className="number-label">
-                <MethodBadge method={p.method} />
-                {p.label} number
-              </span>
-              <input
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                maxLength={30}
-                placeholder="e.g. 712 3456"
-                value={numbers[p.method] ?? ''}
-                onChange={(e) => {
-                  setNumbers({ ...numbers, [p.method]: e.target.value });
-                  setSaved(false);
-                }}
-              />
-            </label>
+            <PhoneField
+              key={p.method}
+              label={
+                <>
+                  <MethodBadge method={p.method} />
+                  {p.label} number
+                </>
+              }
+              value={numbers[p.method] ?? ''}
+              onChange={(v) => {
+                setNumbers((n) => ({ ...n, [p.method]: v }));
+                setSaved(false);
+              }}
+              showError={showErrors}
+              warning={p.needs_update ? `Old 7-digit number: donors can't use it. ${PHONE_OLD_NUMBER}.` : ''}
+            />
           ))
         )}
 

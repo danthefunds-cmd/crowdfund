@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\User;
 use App\Payments\PaymentMethods;
+use App\Support\GambianPhone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -134,6 +135,8 @@ class UserController extends Controller
                 'method' => $key,
                 'label' => $m->label(),
                 'number' => $numbers[$key] ?? null,
+                // Old 7-digit number: not shown to donors until the user updates it.
+                'needs_update' => isset($numbers[$key]) && ! GambianPhone::isCurrent($numbers[$key]),
             ])->values(),
         ];
     }

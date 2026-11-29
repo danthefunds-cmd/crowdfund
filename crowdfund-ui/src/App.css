@@ -1909,9 +1909,6 @@ select:focus {
   gap: 10px;
 }
 
-.number-field input {
-  font-variant-numeric: tabular-nums;
-}
 
 .alert-success {
   background: var(--green-soft);
@@ -3633,4 +3630,39 @@ select:focus {
 
 a.category-tag:hover {
   background: var(--green-soft);
+}
+
+/* Phone fields (components/PhoneField.jsx) */
+.phone-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.phone-field input {
+  font-variant-numeric: tabular-nums;
+}
+
+.phone-field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.phone-field input[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 4px rgb(196 49 75 / 0.15);
+}
+
+.field-error,
+.field-warning {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.field-error {
+  color: var(--danger);
+}
+
+.field-warning {
+  color: var(--warning);
 }

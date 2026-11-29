@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DonationStatus;
 use App\Payments\PaymentMethods;
+use App\Support\GambianPhone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -105,8 +106,9 @@ class Campaign extends Model
 
     /**
      * The owner's own numbers that donors pay into, keyed by method, e.g.
-     * ['wave' => '+220 712 3456']. Only configured methods are included, so
-     * a fund offers exactly the methods its owner has a number for.
+     * ['wave' => '+220 871 234 567']. Only configured methods and current
+     * 9-digit numbers are included (old 7-digit numbers stop working after
+     * 30 Nov 2026), so a fund offers exactly the methods donors can use.
      *
      * @return array<string, string>
      */
@@ -114,7 +116,10 @@ class Campaign extends Model
     {
         $saved = $this->owner?->paymentNumbers->pluck('number', 'method')->all() ?? [];
 
-        return array_intersect_key($saved, array_flip($methods->keys()));
+        return array_filter(
+            array_intersect_key($saved, array_flip($methods->keys())),
+            fn ($number) => GambianPhone::isCurrent($number),
+        );
     }
 
     public function imageUrl(): ?string

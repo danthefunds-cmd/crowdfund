@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Payments\PaymentMethod;
 use App\Payments\PaymentMethods;
 use App\Support\FundImage;
+use App\Support\GambianPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,11 +32,12 @@ class CampaignController extends Controller
     /** Start a fund (logged-in users only). It waits for admin approval before going public. */
     public function store(Request $request, PaymentMethods $methods): JsonResponse
     {
-        // Donors pay the owner's own numbers, so a fund needs at least one.
-        $hasNumber = $request->user()->paymentNumbers()->whereIn('method', $methods->keys())->exists();
+        // Donors pay the owner's own numbers, so a fund needs at least one current (9-digit) number.
+        $hasNumber = $request->user()->paymentNumbers()->whereIn('method', $methods->keys())->pluck('number')
+            ->contains(fn ($number) => GambianPhone::isCurrent($number));
         if (! $hasNumber) {
             throw ValidationException::withMessages([
-                'payment_numbers' => 'Add your Wave, AfriMoney or QMoney number in My account first. Donors send money straight to your number.',
+                'payment_numbers' => 'Add your 9-digit Wave, AfriMoney or QMoney number in My account first. Donors send money straight to your number.',
             ]);
         }
 

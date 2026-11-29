@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\EnsureNotSuspended;
 use App\Models\User;
+use App\Rules\GambianMobile;
 use App\Support\GambianPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', new GambianMobile],
         ], [
             'email.unique' => 'An account with this email already exists. Try logging in.',
         ]);
@@ -74,14 +75,9 @@ class AuthController extends Controller
         return ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone];
     }
 
-    /** Optional Gambian phone number, stored as "+220 123 4567". */
+    /** Optional phone number (already validated), stored as "+220 871 234 567". */
     private function phone(?string $raw): ?string
     {
-        if (blank($raw)) {
-            return null;
-        }
-
-        return GambianPhone::normalize($raw)
-            ?? throw ValidationException::withMessages(['phone' => 'Enter a valid Gambian phone number (7 digits, e.g. 7123456).']);
+        return blank($raw) ? null : GambianPhone::normalize($raw);
     }
 }

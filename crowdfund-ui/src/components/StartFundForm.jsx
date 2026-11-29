@@ -32,7 +32,7 @@ export default function StartFundForm({ startOpen = false, onCreated }) {
     if (!open || !token) return;
     let cancelled = false;
     getAccount(token)
-      .then((res) => !cancelled && setHasNumber(res.payment_numbers.some((p) => p.number)))
+      .then((res) => !cancelled && setHasNumber(res.payment_numbers.some((p) => p.number && !p.needs_update)))
       .catch(() => !cancelled && setHasNumber(true)); // can't tell: let the server decide on submit
     return () => {
       cancelled = true;
@@ -136,8 +136,8 @@ export default function StartFundForm({ startOpen = false, onCreated }) {
         <div className="grow">
           <h2>First, add your mobile-money number</h2>
           <p className="muted">
-            Donors send money straight to your own Wave, AfriMoney or QMoney number. Add at least one in My account,
-            then come back to start your fund.
+            Donors send money straight to your own Wave, AfriMoney or QMoney number. Add at least one 9-digit number
+            (starting with 87, 83 or 86) in My account, then come back to start your fund.
           </p>
         </div>
         <a href="#/account" className="btn btn-primary">

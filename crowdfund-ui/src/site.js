@@ -12,8 +12,8 @@ export const SITE_NAME = 'Crowdfund';
  */
 export const CONTACT = {
   email: 'support@example.com',
-  phone: '+220 XXX XXXX',
-  whatsapp: '+220 XXX XXXX',
+  phone: '+220 871 234 567',
+  whatsapp: '+220 871 234 567',
   hours: 'Monday to Friday, 9:00 to 17:00',
   location: 'Serrekunda, The Gambia',
 };

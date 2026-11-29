@@ -17,9 +17,17 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
+        $user = User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'phone' => '+220 871 234 567',
+        ]);
+
+        // Example 9-digit numbers (87 Africell, 83 QCell), so this user can start a fund.
+        $user->paymentNumbers()->createMany([
+            ['method' => 'wave', 'number' => '+220 871 234 567'],
+            ['method' => 'afrimoney', 'number' => '+220 871 234 567'],
+            ['method' => 'qmoney', 'number' => '+220 831 234 567'],
         ]);
     }
 }

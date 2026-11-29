@@ -112,3 +112,33 @@ export const methodLogo = (key) => METHOD_LOGOS[key] ?? null;
 export const methodStyle = (key) => ({ color: '#6b7280', initial: (key?.[0] ?? '?').toUpperCase() });
 
 export const fundUrl = (id) => `${window.location.origin}${window.location.pathname}#/fund/${id}`;
+
+/*
+ * Gambian mobile numbers: 9 digits since 4 September 2026, starting with
+ * 87 (Africell), 83 (QCell) or 86 (Comium), with or without +220.
+ * Keep in sync with App\Support\GambianPhone in crowdfund-api.
+ */
+export const PHONE_OLD_NUMBER = 'Use the new 9-digit number, e.g. 87 XXX XXXX';
+const PHONE_WRONG_PREFIX = 'Gambian mobile numbers start with 87 (Africell), 83 (QCell) or 86 (Comium).';
+const PHONE_INVALID = 'Enter a 9-digit Gambian mobile number, e.g. 87 XXX XXXX.';
+export const PHONE_PLACEHOLDER = 'e.g. 871 234 567';
+
+/**
+ * Check a typed number. Returns { number: '+220 871 234 567', error: null }
+ * when valid, { number: null, error: '…' } when not, and both null when empty.
+ */
+export function gambianMobile(input) {
+  const compact = String(input ?? '').trim().replace(/[\s\-.()]/g, '');
+  if (compact === '') return { number: null, error: null };
+  const m = compact.match(/^(?:\+220|00220)?(\d+)$/);
+  if (!m) return { number: null, error: PHONE_INVALID };
+  let digits = m[1];
+  if ((digits.length === 10 || digits.length === 12) && digits.startsWith('220')) digits = digits.slice(3);
+  if (digits.length === 7) return { number: null, error: PHONE_OLD_NUMBER };
+  if (digits.length !== 9) return { number: null, error: PHONE_INVALID };
+  if (!['87', '83', '86'].includes(digits.slice(0, 2))) return { number: null, error: PHONE_WRONG_PREFIX };
+  return { number: `+220 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`, error: null };
+}
+
+/** True when every given value is empty or a valid number (use before submitting). */
+export const phonesValid = (...values) => values.every((v) => !gambianMobile(v).error);

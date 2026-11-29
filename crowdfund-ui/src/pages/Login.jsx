@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { login, register } from '../api';
 import { startSession, useSession } from '../auth';
+import PhoneField from '../components/PhoneField';
+import { phonesValid } from '../lib';
 
 /** Only allow redirects back into this site (e.g. "/fund/3"). */
 const safeNext = (next) => (next && /^\/[\w/-]*$/.test(next) ? next : '/');
@@ -11,12 +13,17 @@ export default function Login({ next }) {
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', password_confirmation: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
   const target = safeNext(next);
 
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
   async function submit(e) {
     e.preventDefault();
+    if (mode === 'register' && !phonesValid(form.phone)) {
+      setShowErrors(true);
+      return;
+    }
     setSaving(true);
     setError('');
     try {
@@ -85,20 +92,13 @@ export default function Login({ next }) {
           <input type="email" value={form.email} onChange={update('email')} required autoComplete="email" />
         </label>
         {mode === 'register' && (
-          <label className="field">
-            <span>
-              Phone number <span className="optional">(optional)</span>
-            </span>
-            <input
-              type="tel"
-              inputMode="tel"
-              value={form.phone}
-              onChange={update('phone')}
-              maxLength={30}
-              autoComplete="tel"
-              placeholder="e.g. 712 3456"
-            />
-          </label>
+          <PhoneField
+            label="Phone number"
+            optional
+            value={form.phone}
+            onChange={(phone) => setForm((f) => ({ ...f, phone }))}
+            showError={showErrors}
+          />
         )}
         <label className="field">
           Password

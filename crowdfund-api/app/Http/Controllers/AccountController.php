@@ -6,11 +6,11 @@ use App\Enums\DonationStatus;
 use App\Models\Campaign;
 use App\Payments\PaymentMethod;
 use App\Payments\PaymentMethods;
+use App\Rules\GambianMobile;
 use App\Support\GambianPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /** "My account": the logged-in user's details and their own mobile-money numbers. */
 class AccountController extends Controller
@@ -23,41 +23,27 @@ class AccountController extends Controller
     }
 
     /**
-     * Save numbers, e.g. {"wave": "7123456", "afrimoney": "", "qmoney": "+220 3456789"}.
+     * Save numbers, e.g. {"wave": "871234567", "afrimoney": "", "qmoney": "+220 831 234 567"}.
+     * Numbers must be 9-digit Gambian mobile numbers (87 / 83 / 86).
      * An empty value removes that number. Unknown methods are ignored.
      */
     public function updateNumbers(Request $request): JsonResponse
     {
         $request->validate(
-            collect($this->methods->keys())
-                ->mapWithKeys(fn ($key) => [$key => ['nullable', 'string', 'max:30']])
+            collect($this->methods->all())
+                ->mapWithKeys(fn (PaymentMethod $m, $key) => [$key => ['nullable', 'string', 'max:30', new GambianMobile("{$m->label()} number")]])
                 ->all()
         );
 
         $user = $request->user();
         $normalized = [];
-        $errors = [];
 
-        foreach ($this->methods->all() as $key => $method) {
+        foreach ($this->methods->keys() as $key) {
             if (! $request->exists($key)) {
                 continue; // not sent: leave as is
             }
             $raw = trim((string) $request->input($key));
-            if ($raw === '') {
-                $normalized[$key] = null;
-
-                continue;
-            }
-            $number = GambianPhone::normalize($raw);
-            if ($number === null) {
-                $errors[$key] = "Enter a valid Gambian {$method->label()} number (7 digits, e.g. 7123456 or +220 712 3456).";
-            } else {
-                $normalized[$key] = $number;
-            }
-        }
-
-        if ($errors) {
-            throw ValidationException::withMessages($errors);
+            $normalized[$key] = $raw === '' ? null : GambianPhone::normalize($raw);
         }
 
         DB::transaction(function () use ($user, $normalized) {
@@ -108,14 +94,10 @@ class AccountController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', new GambianMobile],
         ]);
 
-        $phone = null;
-        if (filled($data['phone'] ?? null)) {
-            $phone = GambianPhone::normalize($data['phone'])
-                ?? throw ValidationException::withMessages(['phone' => 'Enter a valid Gambian phone number (7 digits, e.g. 7123456).']);
-        }
+        $phone = filled($data['phone'] ?? null) ? GambianPhone::normalize($data['phone']) : null;
 
         $request->user()->update(['name' => trim($data['name']), 'phone' => $phone]);
 
@@ -128,11 +110,20 @@ class AccountController extends Controller
         $saved = $user->paymentNumbers()->pluck('number', 'method');
 
         return [
-            'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone],
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                // Saved before the 9-digit switch: must be updated.
+                'phone_needs_update' => $user->phone !== null && ! GambianPhone::isCurrent($user->phone),
+            ],
             'payment_numbers' => array_values(array_map(fn (PaymentMethod $m) => [
                 'method' => $m->key(),
                 'label' => $m->label(),
                 'number' => $saved[$m->key()] ?? null,
+                // An old 7-digit number: not offered to donors until it's updated.
+                'needs_update' => isset($saved[$m->key()]) && ! GambianPhone::isCurrent($saved[$m->key()]),
             ], $this->methods->all())),
         ];
     }
