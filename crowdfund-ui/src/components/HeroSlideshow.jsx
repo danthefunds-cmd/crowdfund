@@ -40,8 +40,12 @@ function usePageHidden() {
  *       imagePosition: 'center 40%',        // optional: which part of the photo to keep when cropped
  *       title: 'Help a child start school strong',
  *       text: 'Optional line under the headline.',
- *       action: { label: 'Start a fund', href: '#/start' },
+ *       actions: [                           // buttons; the first is the main one unless a variant is given
+ *         { label: 'Start a fund', href: '#/start' },
+ *         { label: 'Help Now', href: '#/help', variant: 'outline' },
+ *       ],
  *     }]}
+ *     footer={<p>Shown under the buttons on every slide</p>}  // optional
  *   />
  *
  * Moves on every `interval` ms. It pauses while a mouse is over it, while
@@ -50,7 +54,7 @@ function usePageHidden() {
  * system for reduced motion. Arrows, dots, swipe and the left/right keys
  * move between slides.
  */
-export default function HeroSlideshow({ slides, interval = 5000, label = 'Slideshow' }) {
+export default function HeroSlideshow({ slides, interval = 5000, label = 'Slideshow', footer = null }) {
   const count = slides.length;
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -145,11 +149,16 @@ export default function HeroSlideshow({ slides, interval = 5000, label = 'Slides
               <div className="slide-copy">
                 <h2 className="slide-title">{s.title}</h2>
                 {s.text && <p className="slide-text">{s.text}</p>}
-                {s.action && (
-                  <a href={s.action.href} className="btn btn-primary btn-lg slide-action">
-                    {s.action.label}
-                  </a>
+                {s.actions?.length > 0 && (
+                  <div className="slide-actions">
+                    {s.actions.map((a, k) => (
+                      <a key={a.href + a.label} href={a.href} className={`btn btn-lg btn-${a.variant ?? (k === 0 ? 'primary' : 'outline')}`}>
+                        {a.label}
+                      </a>
+                    ))}
+                  </div>
                 )}
+                {footer && <div className="slide-footer">{footer}</div>}
               </div>
             </div>
           );

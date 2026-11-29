@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getCampaigns } from '../api';
 import FundCard from '../components/FundCard';
-import FundImage from '../components/FundImage';
 import HeroSlideshow from '../components/HeroSlideshow';
 import Icon from '../components/Icon';
 import MethodBadge from '../components/MethodBadge';
@@ -27,7 +26,10 @@ const STEPS = [
 
 const METHODS = ['wave', 'afrimoney', 'qmoney'];
 
-const START = { label: 'Start a fund', href: '#/start' };
+const ACTIONS = [
+  { label: 'Start a fund', href: '#/start' },
+  { label: 'Help Now', href: '#/help', variant: 'outline' },
+];
 
 // Photos live in public/images/hero. imagePosition picks which part of the photo stays in view when cropped.
 const HERO_SLIDES = [
@@ -38,7 +40,7 @@ const HERO_SLIDES = [
     imagePosition: 'center 40%',
     title: 'Help a child start school strong',
     text: 'Raise money for school fees, uniforms and books, and share it with the people who care.',
-    action: START,
+    actions: ACTIONS,
   },
   {
     id: 'health',
@@ -47,7 +49,7 @@ const HERO_SLIDES = [
     imagePosition: '60% 35%',
     title: 'Medical bills shouldn’t stand in the way of care',
     text: 'Start a fund for a hospital visit, medicine or an operation. Friends can give in seconds with mobile money.',
-    action: START,
+    actions: ACTIONS,
   },
   {
     id: 'farm',
@@ -56,7 +58,7 @@ const HERO_SLIDES = [
     imagePosition: 'center 78%',
     title: 'Back a farm through to harvest',
     text: 'Seeds, tools and fertiliser: bring your community together behind the season ahead.',
-    action: START,
+    actions: ACTIONS,
   },
   {
     id: 'water',
@@ -65,7 +67,7 @@ const HERO_SLIDES = [
     imagePosition: 'center 60%',
     title: 'Bring clean water closer to home',
     text: 'Raise money for a tap, a well or repairs for your compound or village.',
-    action: START,
+    actions: ACTIONS,
   },
   {
     id: 'relief',
@@ -74,7 +76,7 @@ const HERO_SLIDES = [
     imagePosition: 'center 55%',
     title: 'When disaster strikes, neighbours step in',
     text: 'After a flood or a fire, a fund lets family and friends send help fast.',
-    action: START,
+    actions: ACTIONS,
   },
   {
     id: 'together',
@@ -83,7 +85,7 @@ const HERO_SLIDES = [
     imagePosition: 'center 52%',
     title: 'Small gifts add up to real help',
     text: 'Every dalasi counts. Share your fund on WhatsApp and watch the support grow.',
-    action: START,
+    actions: ACTIONS,
   },
 ];
 
@@ -106,56 +108,24 @@ export default function Home() {
 
   return (
     <>
+      <h1 className="sr-only">Crowdfund: raise money and help each other across The Gambia</h1>
       <div className="container slideshow-wrap">
-        <HeroSlideshow slides={HERO_SLIDES} interval={5000} label="Ways to raise money" />
-      </div>
-
-      <section className="hero">
-        <div className="container hero-inner">
-          <div className="hero-copy">
-            <p className="hero-kicker">
-              <Icon name="heart" size={16} /> Giving made simple in The Gambia
-            </p>
-            <h1>Together, we lift each other up.</h1>
-            <p className="hero-lead">
-              Raise money for medical bills, school fees, family emergencies and community projects.
-              Friends and neighbours can give in seconds with mobile money.
-            </p>
-            <div className="hero-actions">
-              <a href="#/help" className="btn btn-primary btn-lg">
-                Help Now
-              </a>
-              <a href="#/start" className="btn btn-outline btn-lg">
-                Start a fund
-              </a>
-            </div>
-            <div className="hero-methods">
+        <HeroSlideshow
+          slides={HERO_SLIDES}
+          interval={5000}
+          label="Ways to raise money"
+          footer={
+            <div className="give-with">
               <span>Give with</span>
               {METHODS.map((m) => (
                 <MethodBadge key={m} method={m} size="sm" />
               ))}
+              {/* The badges are images hidden from screen readers, so name the methods here. */}
+              <span className="sr-only">Wave, AfriMoney or QMoney</span>
             </div>
-          </div>
-
-          <div className="hero-art" aria-hidden="true">
-            <div className="hero-circle hero-circle-1">
-              <FundImage fund={featured[0] ?? { id: 1 }} eager />
-            </div>
-            <div className="hero-circle hero-circle-2">
-              <FundImage fund={featured[1] ?? { id: 2 }} eager />
-            </div>
-            <div className="hero-circle hero-circle-3">
-              <FundImage fund={featured[2] ?? { id: 4 }} eager />
-            </div>
-            <div className="hero-bubble">
-              <Icon name="heart" size={18} />
-              <span>
-                <strong>{formatMoney(totalRaised)}</strong> raised so far
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
+          }
+        />
+      </div>
 
       {!loading && funds.length > 0 && (
         <section className="stats-strip">
