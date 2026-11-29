@@ -164,8 +164,9 @@ export default function Account() {
         <div>
           <h2 className="account-section-title">My mobile-money numbers</h2>
           <p className="muted small">
-            Save your Wave, AfriMoney and QMoney numbers. Gambian numbers only: 7 digits, with or without +220.
-            Leave a box empty if you don't use that service.
+            Donors to your funds send money straight to these numbers, so they are shown on your fund pages
+            together with your name. Gambian numbers only: 7 digits, with or without +220. Leave a box empty if
+            you don't use that service. You need at least one number to start a fund.
           </p>
         </div>
 

@@ -10,7 +10,7 @@ use App\Models\Tip;
  * Wave.
  *
  * For now this works exactly like the other manual methods: the donor sends
- * money to the Wave number, types in the transaction ID, and an admin
+ * money to the fund owner's Wave number, types in the transaction ID, and an admin
  * confirms it.
  *
  * This class is where Wave's API goes later. When you have API access:
@@ -19,7 +19,8 @@ use App\Models\Tip;
  *      return DonationStatus::Confirmed when the amount and receiver match,
  *      DonationStatus::Rejected when it doesn't exist, or Pending if Wave
  *      can't answer right now (an admin can still review it).
- *      Donations go to $this->config['number'], tips to $this->config['platform_number'].
+ *      Donations go to $donation->recipient_number (the fund owner's number),
+ *      tips to $this->config['platform_number'].
  * Nothing else in the app needs to change.
  */
 class Wave extends ManualTransfer

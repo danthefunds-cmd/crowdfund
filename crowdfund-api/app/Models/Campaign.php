@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DonationStatus;
+use App\Payments\PaymentMethods;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -88,6 +89,20 @@ class Campaign extends Model
             (float) ($this->raised_amount ?? 0) >= (float) $this->goal_amount => self::STATUS_COMPLETED,
             default => self::STATUS_ACTIVE,
         };
+    }
+
+    /**
+     * The owner's own numbers that donors pay into, keyed by method, e.g.
+     * ['wave' => '+220 712 3456']. Only configured methods are included, so
+     * a fund offers exactly the methods its owner has a number for.
+     *
+     * @return array<string, string>
+     */
+    public function donationNumbers(PaymentMethods $methods): array
+    {
+        $saved = $this->owner?->paymentNumbers->pluck('number', 'method')->all() ?? [];
+
+        return array_intersect_key($saved, array_flip($methods->keys()));
     }
 
     public function imageUrl(): ?string

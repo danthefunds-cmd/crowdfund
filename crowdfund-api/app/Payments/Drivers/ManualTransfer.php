@@ -8,8 +8,8 @@ use App\Models\Tip;
 use App\Payments\PaymentMethod;
 
 /**
- * Donor sends money to the number themselves and types in the transaction
- * ID. An admin checks it against the account and confirms.
+ * Donor sends money to the fund owner's number themselves and types in the
+ * transaction ID. An admin checks it and confirms.
  */
 class ManualTransfer implements PaymentMethod
 {
@@ -31,8 +31,6 @@ class ManualTransfer implements PaymentMethod
     public function publicDetails(): array
     {
         return [
-            'number' => $this->config['number'] ?? null,
-            'account_name' => $this->config['account_name'] ?? null,
             'tip_number' => $this->acceptsTips() ? $this->config['platform_number'] : null,
             'tip_account_name' => $this->acceptsTips() ? ($this->config['platform_account_name'] ?? null) : null,
         ];

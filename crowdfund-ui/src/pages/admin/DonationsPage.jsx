@@ -126,7 +126,14 @@ export default function DonationsPage({ token, onLogout, initialStatus = 'pendin
                     )}
                     <span className="muted small cell-sub">{d.donor_user ? 'Account' : 'Guest'}</span>
                   </td>
-                  <td data-label="Fund">{d.campaign.title}</td>
+                  <td data-label="Fund">
+                    {d.campaign.title}
+                    {d.campaign.owner && (
+                      <span className="muted small cell-sub">
+                        Owner: <a href={`#/admin/users/${d.campaign.owner.id}`}>{d.campaign.owner.name}</a>
+                      </span>
+                    )}
+                  </td>
                   <td data-label="Amount" className="r num strong">
                     {formatMoney(d.amount)}
                     {d.tip && <span className="muted small cell-sub">+ {formatMoney(d.tip.amount)} tip</span>}
@@ -135,6 +142,9 @@ export default function DonationsPage({ token, onLogout, initialStatus = 'pendin
                     <span className="method-cell">
                       <MethodBadge method={d.payment_method} size="sm" />
                       {d.payment_method_label}
+                    </span>
+                    <span className="muted small cell-sub">
+                      {d.recipient_number ? `Paid to ${d.recipient_number}` : 'Paid to platform number'}
                     </span>
                   </td>
                   <td data-label="Transaction ID" className="cell-txn">

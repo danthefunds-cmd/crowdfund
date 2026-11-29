@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getCampaign, getPaymentMethods } from '../api';
+import { getCampaign } from '../api';
 import { useSession } from '../auth';
 import Avatar from '../components/Avatar';
 import DonateSheet from '../components/DonateSheet';
@@ -15,7 +15,6 @@ export default function Fund({ id }) {
   const session = useSession();
   const token = session?.token;
   const [fund, setFund] = useState(null);
-  const [methods, setMethods] = useState([]);
   const [error, setError] = useState('');
   const [donating, setDonating] = useState(null); // null | { method }
   const [reporting, setReporting] = useState(false);
@@ -24,11 +23,10 @@ export default function Fund({ id }) {
     let cancelled = false;
     setFund(null);
     setError('');
-    Promise.all([getCampaign(id, token), getPaymentMethods()])
-      .then(([f, m]) => {
+    getCampaign(id, token)
+      .then((f) => {
         if (cancelled) return;
         setFund(f);
-        setMethods(m.methods);
         document.title = `${f.title} · Crowdfund`;
       })
       .catch((err) => !cancelled && setError(err.status === 404 ? 'This fund could not be found.' : err.message));
@@ -65,7 +63,10 @@ export default function Fund({ id }) {
   const pct = percentRaised(fund);
   // Pending (waiting for approval) or hidden funds are only shown to their owner / admins, and can't take donations.
   const isLive = fund.status === 'active' || fund.status === 'completed';
-  const openDonate = (method = '') => isLive && setDonating({ method });
+  // Donors pay the owner's own numbers; with none saved, the fund can't take donations.
+  const methods = fund.payment_methods ?? [];
+  const canDonate = isLive && methods.length > 0;
+  const openDonate = (method = '') => canDonate && setDonating({ method });
   const organizer = fund.organizer_name || 'Fund organizer';
 
   return (
@@ -81,6 +82,20 @@ export default function Fund({ id }) {
             {fund.status === 'hidden'
               ? 'It is not shown on the site and cannot take donations.'
               : 'Only you can see this page for now. It will appear on the site, and can take donations, once our team approves it.'}
+          </div>
+        )}
+
+        {isLive && !canDonate && (
+          <div className="notice notice-wait" role="status">
+            <strong>Not taking donations right now.</strong>{' '}
+            {fund.is_owner ? (
+              <>
+                Donors pay straight to your mobile-money number, and you haven't saved one yet.{' '}
+                <a href="#/account">Add your number in My account</a>.
+              </>
+            ) : (
+              "The organizer hasn't added a mobile-money number for donations yet."
+            )}
           </div>
         )}
 
@@ -108,12 +123,12 @@ export default function Fund({ id }) {
               {fund.donations_count} {fund.donations_count === 1 ? 'donation' : 'donations'} · {Math.floor(pct)}% of goal
             </p>
 
-            <button type="button" className="btn btn-primary btn-xl btn-block" onClick={() => openDonate()} disabled={!isLive}>
-              {isLive ? 'Donate now' : 'Not open for donations yet'}
+            <button type="button" className="btn btn-primary btn-xl btn-block" onClick={() => openDonate()} disabled={!canDonate}>
+              {canDonate ? 'Donate now' : isLive ? 'Not taking donations' : 'Not open for donations yet'}
             </button>
             <ShareButtons fund={fund} />
 
-            <div className="pay-choices">
+            <div className="pay-choices" hidden={methods.length === 0}>
               <p className="pay-choices-label">Pay with</p>
               <div className="method-cards">
                 {methods.map((m) => (
@@ -163,7 +178,7 @@ export default function Fund({ id }) {
         </div>
       </div>
 
-      <div className="mobile-donate-bar" hidden={!isLive}>
+      <div className="mobile-donate-bar" hidden={!canDonate}>
         <div className="mobile-donate-info">
           <strong>{formatMoney(fund.raised_amount)}</strong>
           <span>raised of {formatMoney(fund.goal_amount)}</span>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createCampaign } from '../api';
+import { createCampaign, getAccount } from '../api';
 import { endSession, useSession } from '../auth';
 import { shrinkImage } from '../lib';
 import Icon from './Icon';
@@ -15,6 +15,8 @@ export default function StartFundForm({ startOpen = false, onCreated }) {
   const [preview, setPreview] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // Donors pay the owner's own number, so a fund needs one: null = still checking.
+  const [hasNumber, setHasNumber] = useState(null);
   const fileRef = useRef(null);
   const cardRef = useRef(null);
 
@@ -23,6 +25,18 @@ export default function StartFundForm({ startOpen = false, onCreated }) {
   useEffect(() => {
     if (open && session) setForm((f) => (f.organizer_name ? f : { ...f, organizer_name: session.user.name }));
   }, [open, session]);
+
+  const token = session?.token;
+  useEffect(() => {
+    if (!open || !token) return;
+    let cancelled = false;
+    getAccount(token)
+      .then((res) => !cancelled && setHasNumber(res.payment_numbers.some((p) => p.number)))
+      .catch(() => !cancelled && setHasNumber(true)); // can't tell: let the server decide on submit
+    return () => {
+      cancelled = true;
+    };
+  }, [open, token]);
 
   useEffect(() => {
     if (startOpen) cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -107,6 +121,26 @@ export default function StartFundForm({ startOpen = false, onCreated }) {
         </div>
         <a href={`#/login?next=${encodeURIComponent('/start')}`} className="btn btn-primary">
           Log in or sign up
+        </a>
+      </section>
+    );
+  }
+
+  if (hasNumber === false) {
+    return (
+      <section className="start-card start-card-closed" ref={cardRef} id="start">
+        <div className="start-icon" aria-hidden="true">
+          <Icon name="heart" size={26} />
+        </div>
+        <div className="grow">
+          <h2>First, add your mobile-money number</h2>
+          <p className="muted">
+            Donors send money straight to your own Wave, AfriMoney or QMoney number. Add at least one in My account,
+            then come back to start your fund.
+          </p>
+        </div>
+        <a href="#/account" className="btn btn-primary">
+          Add my number
         </a>
       </section>
     );
@@ -199,7 +233,7 @@ export default function StartFundForm({ startOpen = false, onCreated }) {
 
           {error && <p className="alert alert-error" role="alert">{error}</p>}
 
-          <button type="submit" className="btn btn-primary btn-lg" disabled={saving}>
+          <button type="submit" className="btn btn-primary btn-lg" disabled={saving || hasNumber === null}>
             {saving ? 'Creating your fund…' : 'Create fund'}
           </button>
           <p className="muted small">Our team checks every new fund before it appears on the site.</p>

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Donation extends Model
 {
-    protected $fillable = ['donor_name', 'amount', 'payment_method', 'transaction_id', 'status'];
+    protected $fillable = ['donor_name', 'amount', 'payment_method', 'recipient_number', 'transaction_id', 'status'];
 
     protected $attributes = [
         'status' => 'pending',

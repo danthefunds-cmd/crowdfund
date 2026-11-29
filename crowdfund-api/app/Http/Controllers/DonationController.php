@@ -18,8 +18,8 @@ use Illuminate\Validation\Validator;
 class DonationController extends Controller
 {
     /**
-     * Record a donation, plus an optional tip to the platform paid as a
-     * separate transfer. Both stay Pending until verified; tips never count
+     * Record a donation (paid to the fund owner's own number), plus an
+     * optional tip to the platform paid as a separate transfer. Both stay Pending until verified; tips never count
      * toward the fund's total.
      */
     public function store(Request $request, Campaign $campaign, PaymentMethods $methods): JsonResponse
@@ -38,12 +38,15 @@ class DonationController extends Controller
         ]);
 
         $method = $methods->find($request->input('payment_method'));
+        // Donors pay the fund owner's own number, so only the owner's methods are allowed.
+        $campaign->loadMissing('owner.paymentNumbers');
+        $ownerNumbers = $campaign->donationNumbers($methods);
         $wantsTip = (float) $request->input('tip_amount') > 0;
 
         $validator = validator($request->all(), [
             'donor_name' => ['nullable', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'min:1', 'max:9999999999'],
-            'payment_method' => ['required', 'string', Rule::in($methods->keys())],
+            'payment_method' => ['required', 'string', Rule::in(array_keys($ownerNumbers))],
             'transaction_id' => [
                 'required', 'string', 'max:100',
                 Rule::unique('donations')->where('payment_method', $request->input('payment_method')),
@@ -60,6 +63,9 @@ class DonationController extends Controller
             'tip_transaction_id.unique' => 'This tip transaction ID has already been used.',
             'tip_transaction_id.required' => 'Please enter the transaction ID for your tip, or set the tip to D0.',
             'tip_transaction_id.different' => 'The tip needs its own transaction ID (it is a separate payment).',
+            'payment_method.in' => $ownerNumbers
+                ? 'This fund can\'t take that payment method. Please choose another one.'
+                : 'This fund can\'t take donations right now: the organizer hasn\'t added a mobile-money number.',
         ]);
 
         $validator->after(function (Validator $v) use ($wantsTip, $method, $request) {
@@ -74,11 +80,12 @@ class DonationController extends Controller
         $data = $validator->validate();
 
         try {
-            [$donation, $tip] = DB::transaction(function () use ($campaign, $data, $wantsTip, $donor) {
+            [$donation, $tip] = DB::transaction(function () use ($campaign, $data, $wantsTip, $donor, $ownerNumbers) {
                 $donation = $campaign->donations()->make([
                     'donor_name' => $data['donor_name'] ?? null,
                     'amount' => $data['amount'],
                     'payment_method' => $data['payment_method'],
+                    'recipient_number' => $ownerNumbers[$data['payment_method']],
                     'transaction_id' => $data['transaction_id'],
                 ]);
                 $donation->donor()->associate($donor);
@@ -111,6 +118,7 @@ class DonationController extends Controller
             'donor_name' => $donation->donor_name,
             'amount' => (float) $donation->amount,
             'payment_method' => $donation->payment_method,
+            'recipient_number' => $donation->recipient_number,
             'transaction_id' => $donation->transaction_id,
             'status' => $donation->status,
             'tip' => $tip ? [

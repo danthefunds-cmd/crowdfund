@@ -26,7 +26,7 @@ class DonationController extends Controller
         ]);
         $status = $data['status'] ?? DonationStatus::Pending->value;
 
-        $donations = Donation::with(['campaign:id,title', 'tip', 'donor:id,name,email'])
+        $donations = Donation::with(['campaign:id,title,user_id', 'campaign.owner:id,name', 'tip', 'donor:id,name,email'])
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->when($data['method'] ?? null, fn ($q, $m) => $q->where('payment_method', $m))
             ->latest()
@@ -62,19 +62,25 @@ class DonationController extends Controller
 
         abort_if($updated === 0, 409, 'This donation has already been reviewed.');
 
-        return response()->json($this->present($donation->fresh(['campaign:id,title', 'tip', 'donor:id,name,email'])));
+        return response()->json($this->present($donation->fresh(['campaign:id,title,user_id', 'campaign.owner:id,name', 'tip', 'donor:id,name,email'])));
     }
 
     private function present(Donation $d): array
     {
         return [
             'id' => $d->id,
-            'campaign' => ['id' => $d->campaign->id, 'title' => $d->campaign->title],
+            'campaign' => [
+                'id' => $d->campaign->id,
+                'title' => $d->campaign->title,
+                'owner' => $d->campaign->owner ? ['id' => $d->campaign->owner->id, 'name' => $d->campaign->owner->name] : null,
+            ],
             'donor_name' => $d->donor_name,
             'donor_user' => $d->donor ? ['id' => $d->donor->id, 'name' => $d->donor->name, 'email' => $d->donor->email] : null,
             'amount' => (float) $d->amount,
             'payment_method' => $d->payment_method,
             'payment_method_label' => $this->methods->find($d->payment_method)?->label() ?? '—',
+            // The fund owner's number the donor paid (null for older donations paid to the platform).
+            'recipient_number' => $d->recipient_number,
             'transaction_id' => $d->transaction_id,
             'status' => $d->status,
             'tip' => $d->tip ? [

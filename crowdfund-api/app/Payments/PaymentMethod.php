@@ -19,8 +19,8 @@ interface PaymentMethod
     public function label(): string;
 
     /**
-     * What the donor needs to see to pay: the fundraiser number/name for the
-     * donation, and the platform's own number/name for an optional tip.
+     * The platform's own number/name for an optional tip. (Donations go to
+     * the fund owner's own number, which comes from their account.)
      */
     public function publicDetails(): array;
 

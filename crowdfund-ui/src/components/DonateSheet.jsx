@@ -264,6 +264,7 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
           {method.number ? (
             <>
               <p className="pay-intro">
+                Your donation goes straight to the fund owner's own {method.label} number.{' '}
                 {hasTip
                   ? `Make two separate ${method.label} transfers, then enter the transaction ID from each confirmation message.`
                   : `Send the money with ${method.label}, then enter the transaction ID from the confirmation message.`}
@@ -273,7 +274,7 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
                 step={hasTip ? '1' : null}
                 title={
                   <>
-                    Send <strong>{formatMoney(amountNum)}</strong> to the fundraiser
+                    Send <strong>{formatMoney(amountNum)}</strong> to {method.account_name || 'the organizer'}
                   </>
                 }
                 method={method}
@@ -305,7 +306,7 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
             </>
           ) : (
             <p className="alert alert-error">
-              {method.label} isn't available right now. Please go back and choose another method.
+              {method.label} isn't available for this fund. Please go back and choose another method.
             </p>
           )}
 

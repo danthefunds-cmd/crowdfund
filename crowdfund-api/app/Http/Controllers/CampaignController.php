@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\User;
+use App\Payments\PaymentMethod;
+use App\Payments\PaymentMethods;
 use App\Support\FundImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CampaignController extends Controller
 {
@@ -25,8 +28,16 @@ class CampaignController extends Controller
     }
 
     /** Start a fund (logged-in users only). It waits for admin approval before going public. */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, PaymentMethods $methods): JsonResponse
     {
+        // Donors pay the owner's own numbers, so a fund needs at least one.
+        $hasNumber = $request->user()->paymentNumbers()->whereIn('method', $methods->keys())->exists();
+        if (! $hasNumber) {
+            throw ValidationException::withMessages([
+                'payment_numbers' => 'Add your Wave, AfriMoney or QMoney number in My account first. Donors send money straight to your number.',
+            ]);
+        }
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'organizer_name' => ['required', 'string', 'max:255'],
@@ -52,10 +63,11 @@ class CampaignController extends Controller
     }
 
     /**
-     * One fund, with its most recent confirmed donations. Pending or hidden
-     * funds are only visible to their owner and to admins.
+     * One fund, with its most recent confirmed donations and the owner's
+     * numbers donors can pay. Pending or hidden funds are only visible to
+     * their owner and to admins.
      */
-    public function show(Request $request, Campaign $campaign): JsonResponse
+    public function show(Request $request, Campaign $campaign, PaymentMethods $methods): JsonResponse
     {
         $viewer = auth('sanctum')->user();
         $canSeePrivate = $viewer && ! $viewer->isSuspended()
@@ -78,7 +90,31 @@ class CampaignController extends Controller
         return response()->json([
             ...$this->present($campaign->loadTotals(), $viewer),
             'recent_donations' => $recent,
+            'payment_methods' => $this->donationMethods($campaign, $methods),
         ]);
+    }
+
+    /**
+     * How to pay this fund: one entry per method the owner has a number for.
+     * The donation goes to the owner's number; an optional tip goes to the
+     * platform's own number (tip_number), when one is set.
+     */
+    private function donationMethods(Campaign $campaign, PaymentMethods $methods): array
+    {
+        $campaign->loadMissing('owner.paymentNumbers');
+        $numbers = $campaign->donationNumbers($methods);
+
+        return collect($methods->all())
+            ->filter(fn (PaymentMethod $m) => isset($numbers[$m->key()]))
+            ->map(fn (PaymentMethod $m) => [
+                'key' => $m->key(),
+                'label' => $m->label(),
+                'number' => $numbers[$m->key()],
+                'account_name' => $campaign->owner->name,
+                ...$m->publicDetails(),
+            ])
+            ->values()
+            ->all();
     }
 
     private function present(Campaign $campaign, ?User $viewer = null): array

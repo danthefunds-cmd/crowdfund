@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { adminFundAction, adminFunds } from '../../api';
+import MethodBadge from '../../components/MethodBadge';
 import ProgressBar from '../../components/ProgressBar';
 import { formatMoney } from '../../lib';
 import { Empty, FUND_STATUS_LABELS, Pagination, SearchBox, StatusPill, useAdminList } from './shared';
@@ -127,6 +128,18 @@ export default function FundsPage({ token, onLogout, initialStatus = '', setCoun
                         {f.organizer_name || '—'} (no account)
                       </span>
                     )}
+                    {/* Donors pay the owner's own numbers: show which ones, or warn when there are none. */}
+                    <span className="cell-sub">
+                      {f.payment_methods.length > 0 ? (
+                        <span className="method-cell">
+                          {f.payment_methods.map((m) => (
+                            <MethodBadge key={m} method={m} size="sm" />
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="small text-danger">No payment number: can't take donations</span>
+                      )}
+                    </span>
                   </td>
                   <td data-label="Goal" className="r num">{formatMoney(f.goal_amount)}</td>
                   <td data-label="Raised" className="r num strong">{formatMoney(f.raised_amount)}</td>

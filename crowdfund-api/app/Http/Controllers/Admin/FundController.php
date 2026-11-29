@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
+use App\Payments\PaymentMethods;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 /** Admin: every fund, with approve / hide / show. */
 class FundController extends Controller
 {
+    public function __construct(private readonly PaymentMethods $methods) {}
+
     private const STATUSES = [
         Campaign::STATUS_PENDING,
         Campaign::STATUS_ACTIVE,
@@ -28,7 +31,7 @@ class FundController extends Controller
         $search = trim((string) ($data['search'] ?? ''));
 
         $funds = Campaign::query()
-            ->with('owner:id,name,email')
+            ->with(['owner:id,name,email', 'owner.paymentNumbers'])
             ->withTotals()
             ->when($data['status'] ?? null, fn ($q, $status) => $q->withStatus($status))
             ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))
@@ -76,7 +79,7 @@ class FundController extends Controller
     private function fresh(Campaign $campaign): JsonResponse
     {
         return response()->json($this->present(
-            Campaign::with('owner:id,name,email')->withTotals()->findOrFail($campaign->id)
+            Campaign::with(['owner:id,name,email', 'owner.paymentNumbers'])->withTotals()->findOrFail($campaign->id)
         ));
     }
 
@@ -94,6 +97,8 @@ class FundController extends Controller
             'raised_amount' => $raised,
             'progress' => $goal > 0 ? round(min(100, $raised / $goal * 100), 1) : 0,
             'donations_count' => (int) $c->donations_count,
+            // Methods donors can use: the ones the owner has a number for. Empty = can't take donations.
+            'payment_methods' => array_keys($c->donationNumbers($this->methods)),
             'status' => $c->status(),
             'approved' => $c->isApproved(),
             'hidden' => $c->isHidden(),
