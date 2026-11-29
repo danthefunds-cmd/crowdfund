@@ -7,6 +7,7 @@ import HelpNow from './pages/HelpNow';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Account from './pages/Account';
+import MyFunds from './pages/MyFunds';
 import Avatar from './components/Avatar';
 import './App.css';
 
@@ -18,6 +19,7 @@ import './App.css';
  *   #/fund/12              one fund
  *   #/login?next=/fund/12  log in / create account, then go back
  *   #/account              My account (your Wave / AfriMoney / QMoney numbers)
+ *   #/my-funds             Funds you started, in every status
  *   #/admin                admin
  */
 function readRoute() {
@@ -44,6 +46,7 @@ const TITLES = {
   '/start': 'Start a fund · Crowdfund',
   '/login': 'Log in · Crowdfund',
   '/account': 'My account · Crowdfund',
+  '/my-funds': 'My funds · Crowdfund',
   '/admin': 'Admin · Crowdfund',
 };
 
@@ -67,6 +70,7 @@ export default function App() {
   else if (path === '/start') page = <HelpNow startOpen />;
   else if (path === '/login') page = <Login next={query.get('next')} />;
   else if (path === '/account') page = <Account />;
+  else if (path === '/my-funds') page = <MyFunds />;
   else if (isAdmin) page = <Admin path={path} query={query} />;
   else page = <Home />;
 
@@ -115,6 +119,7 @@ export default function App() {
             <a href="#/start">Start a fund</a>
             {session ? (
               <>
+                <a href="#/my-funds">My funds</a>
                 <a href="#/account">My account</a>
                 <button type="button" className="footer-link-btn" onClick={endSession}>
                   Log out

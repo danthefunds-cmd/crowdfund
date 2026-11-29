@@ -60,6 +60,7 @@ export const me = (token) => request('/auth/me', { token });
 export const logout = (token) => post('/auth/logout', null, { token });
 export const reportFund = (token, fundId, data) => post(`/campaigns/${fundId}/reports`, data, { token });
 export const getAccount = (token) => request('/account', { token });
+export const getMyFunds = (token) => request('/account/funds', { token });
 export const saveProfile = (token, profile) =>
   request('/account/profile', { token, method: 'PUT', body: JSON.stringify(profile) });
 export const savePaymentNumbers = (token, numbers) =>

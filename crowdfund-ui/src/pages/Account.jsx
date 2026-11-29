@@ -141,6 +141,14 @@ export default function Account() {
         </button>
       </section>
 
+      <a href="#/my-funds" className="card account-shortcut">
+        <span>
+          <strong>My funds</strong>
+          <span className="muted small">See the funds you started and how much they have raised.</span>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+
       {account && (
         <ProfileForm
           token={token}

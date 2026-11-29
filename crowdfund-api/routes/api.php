@@ -37,6 +37,7 @@ Route::middleware($member)->group(function () {
 
     Route::prefix('account')->group(function () {
         Route::get('/', [AccountController::class, 'show']);
+        Route::get('funds', [AccountController::class, 'funds']);
         Route::put('profile', [AccountController::class, 'updateProfile']);
         Route::put('payment-numbers', [AccountController::class, 'updateNumbers']);
     });

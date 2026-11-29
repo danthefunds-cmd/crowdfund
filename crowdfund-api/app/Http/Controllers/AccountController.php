@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DonationStatus;
+use App\Models\Campaign;
 use App\Payments\PaymentMethod;
 use App\Payments\PaymentMethods;
 use App\Support\GambianPhone;
@@ -69,6 +71,35 @@ class AccountController extends Controller
         });
 
         return response()->json($this->present($request));
+    }
+
+    /**
+     * Funds this user started, in every status (including pending approval
+     * and hidden), newest first. Totals count confirmed donations only;
+     * pending_donations_count shows how many still wait for an admin.
+     */
+    public function funds(Request $request): JsonResponse
+    {
+        $funds = $request->user()->funds()
+            ->withTotals()
+            ->withCount(['donations as pending_donations_count' => fn ($q) => $q->where('status', DonationStatus::Pending)])
+            ->latest()
+            ->latest('id')
+            ->get()
+            ->map(fn (Campaign $c) => [
+                'id' => $c->id,
+                'title' => $c->title,
+                'organizer_name' => $c->organizer_name,
+                'goal_amount' => (float) $c->goal_amount,
+                'raised_amount' => (float) ($c->raised_amount ?? 0),
+                'donations_count' => (int) $c->donations_count,
+                'pending_donations_count' => (int) $c->pending_donations_count,
+                'image_url' => $c->imageUrl(),
+                'status' => $c->status(),
+                'created_at' => $c->created_at,
+            ]);
+
+        return response()->json($funds);
     }
 
     /** Update name and (optional) phone. */
