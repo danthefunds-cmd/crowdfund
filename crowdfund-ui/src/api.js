@@ -1,4 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api';
+// Same address as the site by default (Laravel serves both; `npm run dev` proxies /api).
+// Set VITE_API_URL only to use an API on another address.
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export class ApiError extends Error {
   constructor(message, status) {

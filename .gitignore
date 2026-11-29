@@ -16,3 +16,6 @@ demo-images/
 
 # Design references (not part of the site)
 design/
+
+# Built site (npm run build in crowdfund-ui writes here)
+crowdfund-api/public/app/

@@ -33,10 +33,11 @@ const ACTIONS = [
 ];
 
 // Photos live in public/images/hero. imagePosition picks which part of the photo stays in view when cropped.
+const HERO = `${import.meta.env.BASE_URL}images/hero/`;
 const HERO_SLIDES = [
   {
     id: 'school',
-    image: '/images/hero/children.webp',
+    image: `${HERO}children.webp`,
     alt: 'A group of laughing children reaching toward the camera',
     imagePosition: 'center 40%',
     title: 'Help a child start school strong',
@@ -45,7 +46,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'health',
-    image: '/images/hero/clinic.webp',
+    image: `${HERO}clinic.webp`,
     alt: 'A health worker listening to a baby’s heartbeat while the mother holds the child',
     imagePosition: '60% 35%',
     title: 'Medical bills shouldn’t stand in the way of care',
@@ -54,7 +55,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'farm',
-    image: '/images/hero/farm.webp',
+    image: `${HERO}farm.webp`,
     alt: 'Farmers working together in a maize field',
     imagePosition: 'center 78%',
     title: 'Back a farm through to harvest',
@@ -63,7 +64,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'water',
-    image: '/images/hero/water.webp',
+    image: `${HERO}water.webp`,
     alt: 'Clean water running from an outdoor tap into a child’s cupped hands',
     imagePosition: 'center 60%',
     title: 'Bring clean water closer to home',
@@ -72,7 +73,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'relief',
-    image: '/images/hero/relief.webp',
+    image: `${HERO}relief.webp`,
     alt: 'Volunteers standing beside donated water and supplies',
     imagePosition: 'center 55%',
     title: 'When disaster strikes, neighbours step in',
@@ -81,7 +82,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'together',
-    image: '/images/hero/supplies.webp',
+    image: `${HERO}supplies.webp`,
     alt: 'A crowd of volunteers sorting boxes of donated food and water',
     imagePosition: 'center 52%',
     title: 'Small gifts add up to real help',

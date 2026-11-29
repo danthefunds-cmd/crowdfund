@@ -101,9 +101,9 @@ export async function shrinkImage(file, maxWidth = 1600) {
  * (QMoney's file is wide, so the icon uses its left-hand hand symbol).
  */
 export const METHOD_LOGOS = {
-  wave: { src: '/images/payments/wave.png', iconPosition: 'center' },
-  afrimoney: { src: '/images/payments/afrimoney.png', iconPosition: 'center' },
-  qmoney: { src: '/images/payments/qmoney.png', iconPosition: 'left center' },
+  wave: { src: `${import.meta.env.BASE_URL}images/payments/wave.png`, iconPosition: 'center' },
+  afrimoney: { src: `${import.meta.env.BASE_URL}images/payments/afrimoney.png`, iconPosition: 'center' },
+  qmoney: { src: `${import.meta.env.BASE_URL}images/payments/qmoney.png`, iconPosition: 'left center' },
 };
 
 export const methodLogo = (key) => METHOD_LOGOS[key] ?? null;
