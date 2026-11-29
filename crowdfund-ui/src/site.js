@@ -7,13 +7,12 @@ export const SITE_NAME = 'Crowdfund';
 
 /**
  * Contact details shown on the Contact page and in the footer.
- * PLACEHOLDERS: replace with your real details before going live.
  * Leave a value empty ('') to hide that line.
  */
 export const CONTACT = {
-  email: 'support@example.com',
-  phone: '+220 871 234 567',
-  whatsapp: '+220 871 234 567',
+  email: 'danthefunds@gmail.com',
+  phone: '+220 872 430 697',
+  whatsapp: '+220 872 430 697',
   hours: 'Monday to Friday, 9:00 to 17:00',
   location: 'Serrekunda, The Gambia',
 };
