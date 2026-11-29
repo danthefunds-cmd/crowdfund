@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getCampaigns } from '../api';
+import { getCampaigns, getStats } from '../api';
+import DonateCard from '../components/DonateCard';
 import FundCard from '../components/FundCard';
 import HeroSlideshow from '../components/HeroSlideshow';
 import Icon from '../components/Icon';
@@ -89,6 +90,57 @@ const HERO_SLIDES = [
   },
 ];
 
+// Category cards in "Help for every need". Keys match CATEGORIES in site.js.
+const CAUSES = [
+  { key: 'medical', icon: 'medical', title: 'Medical bills', text: 'Hospital visits, medicine and operations.' },
+  { key: 'education', icon: 'book', title: 'School fees', text: 'Fees, uniforms and books for students.' },
+  { key: 'emergency', icon: 'alert', title: 'Emergencies', text: 'Help after floods, fires and accidents.' },
+  { key: 'community', icon: 'users', title: 'Community projects', text: 'Wells, mosques, clinics and more.' },
+];
+
+/** Green band with live totals from the database (GET /api/stats). Hidden if they can't be loaded. */
+function StatsBand() {
+  const [stats, setStats] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    getStats()
+      .then((s) => {
+        // Only show the band when the API returned the expected numbers.
+        const ok = s && ['raised_total', 'donations_count', 'active_funds', 'goals_reached'].every((k) => Number.isFinite(s[k]));
+        if (ok) setStats(s);
+        else setFailed(true);
+      })
+      .catch(() => setFailed(true));
+  }, []);
+
+  if (failed) return null;
+  const items = [
+    { icon: 'heart', value: stats && formatMoney(stats.raised_total), label: 'raised by our community' },
+    { icon: 'gift', value: stats?.donations_count.toLocaleString('en-GB'), label: stats?.donations_count === 1 ? 'donation' : 'donations' },
+    { icon: 'flag', value: stats?.active_funds.toLocaleString('en-GB'), label: stats?.active_funds === 1 ? 'fund raising now' : 'funds raising now' },
+    { icon: 'target', value: stats?.goals_reached.toLocaleString('en-GB'), label: stats?.goals_reached === 1 ? 'goal reached' : 'goals reached' },
+  ];
+
+  return (
+    <section className="stats-band" aria-label="Crowdfund in numbers">
+      <div className="container stats-band-grid">
+        {items.map((it) => (
+          <div key={it.icon} className="stats-band-item">
+            <span className="stats-band-icon" aria-hidden="true">
+              <Icon name={it.icon} size={26} />
+            </span>
+            <span>
+              <strong>{it.value ?? '…'}</strong>
+              <span>{stats ? it.label : 'Loading'}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const [funds, setFunds] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -100,16 +152,14 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
-  const featured = [...funds]
-    .sort((a, b) => b.donations_count - a.donations_count || b.raised_amount - a.raised_amount)
-    .slice(0, 3);
-  const totalRaised = funds.reduce((s, f) => s + f.raised_amount, 0);
-  const totalDonations = funds.reduce((s, f) => s + f.donations_count, 0);
+  // Funds still raising, newest first (the API already sorts newest first).
+  const current = funds.filter((f) => f.status === 'active');
 
   return (
     <>
       <h1 className="sr-only">Crowdfund: raise money and help each other across The Gambia</h1>
-      <div className="container slideshow-wrap">
+
+      <section className="container home-hero">
         <HeroSlideshow
           slides={HERO_SLIDES}
           interval={5000}
@@ -125,26 +175,71 @@ export default function Home() {
             </div>
           }
         />
-      </div>
+        <DonateCard funds={current} loading={loading} />
+      </section>
 
-      {!loading && funds.length > 0 && (
-        <section className="stats-strip">
-          <div className="container stats-inner">
-            <div>
-              <strong>{formatMoney(totalRaised)}</strong>
-              <span>raised by our community</span>
-            </div>
-            <div>
-              <strong>{totalDonations}</strong>
-              <span>{totalDonations === 1 ? 'donation' : 'donations'}</span>
-            </div>
-            <div>
-              <strong>{funds.length}</strong>
-              <span>{funds.length === 1 ? 'fund' : 'funds'} started</span>
-            </div>
+      <StatsBand />
+
+      <section className="section">
+        <div className="container">
+          <div className="section-head">
+            <h2 className="section-title">Current funds</h2>
+            <a href="#/browse" className="link-arrow">
+              See all <Icon name="arrowRight" size={16} />
+            </a>
           </div>
-        </section>
-      )}
+
+          {loading ? (
+            <div className="fund-grid">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="fund-card skeleton" />
+              ))}
+            </div>
+          ) : current.length === 0 ? (
+            <div className="empty-state">
+              <p>No funds are raising money right now. Be the first to start one.</p>
+              <a href="#/start" className="btn btn-primary">
+                Start a fund
+              </a>
+            </div>
+          ) : (
+            <div className="fund-grid fund-grid-4">
+              {current.slice(0, 8).map((f) => (
+                <FundCard key={f.id} fund={f} />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="section section-soft">
+        <div className="container causes">
+          <div className="causes-intro">
+            <h2 className="section-title">Help for every need</h2>
+            <p>
+              From hospital bills to school fees, people across The Gambia use Crowdfund to raise money from the people
+              who care about them.
+            </p>
+            <a href="#/browse" className="btn btn-primary">
+              Browse funds
+            </a>
+          </div>
+          <div className="causes-grid">
+            {CAUSES.map((c) => (
+              <a key={c.key} href={`#/browse?category=${c.key}`} className="cause-card">
+                <span className="cause-icon" aria-hidden="true">
+                  <Icon name={c.icon} size={26} />
+                </span>
+                <h3>{c.title}</h3>
+                <p>{c.text}</p>
+                <span className="link-arrow">
+                  See funds <Icon name="arrowRight" size={16} />
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="section">
         <div className="container">
@@ -169,48 +264,21 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section section-soft">
-        <div className="container">
-          <div className="section-head">
-            <h2 className="section-title">Featured funds</h2>
-            <a href="#/browse" className="link-arrow">
-              See all <Icon name="arrowRight" size={16} />
-            </a>
-          </div>
-
-          {loading ? (
-            <div className="fund-grid">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="fund-card skeleton" />
-              ))}
-            </div>
-          ) : featured.length === 0 ? (
-            <div className="empty-state">
-              <p>No funds yet. Be the first to start one.</p>
-              <a href="#/start" className="btn btn-primary">
-                Start a fund
-              </a>
-            </div>
-          ) : (
-            <div className="fund-grid">
-              {featured.map((f) => (
-                <FundCard key={f.id} fund={f} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
       <section className="section">
         <div className="container">
           <div className="cta-band">
             <div>
-              <h2>Ready to make a difference?</h2>
-              <p>Every dalasi counts. Find a fund and give today.</p>
+              <h2>Someone near you needs a hand</h2>
+              <p>Start a fund in minutes, or give to one today. Every dalasi counts.</p>
             </div>
-            <a href="#/browse" className="btn btn-white btn-lg">
-              Browse funds
-            </a>
+            <div className="cta-actions">
+              <a href="#/start" className="btn btn-yellow btn-lg">
+                Start a fund
+              </a>
+              <a href="#/browse" className="btn btn-ghost-white btn-lg">
+                Browse funds
+              </a>
+            </div>
           </div>
         </div>
       </section>

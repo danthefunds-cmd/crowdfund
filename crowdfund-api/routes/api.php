@@ -7,6 +7,7 @@ use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StatsController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureNotSuspended;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,7 @@ $member = ['auth:sanctum', EnsureNotSuspended::class];
 Route::apiResource('campaigns', CampaignController::class)->only(['index', 'show']);
 Route::post('campaigns/{campaign}/donations', [DonationController::class, 'store'])->middleware('throttle:donate');
 Route::get('payment-methods', [PaymentMethodController::class, 'index']);
+Route::get('stats', StatsController::class);
 
 // User accounts
 Route::prefix('auth')->group(function () use ($member) {

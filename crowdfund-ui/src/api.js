@@ -50,6 +50,7 @@ const post = (path, data, opts = {}) =>
 export const getCampaigns = () => request('/campaigns');
 export const getCampaign = (id, token) => request(`/campaigns/${encodeURIComponent(id)}`, { token });
 export const getPaymentMethods = () => request('/payment-methods');
+export const getStats = () => request('/stats');
 export const createCampaign = (formData, token) => post('/campaigns', formData, { token });
 export const donate = (campaignId, donation, token) => post(`/campaigns/${campaignId}/donations`, donation, { token });
 

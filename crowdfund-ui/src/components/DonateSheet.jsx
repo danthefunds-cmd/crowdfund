@@ -60,10 +60,10 @@ function PayBlock({ step, title, method, number, accountName, label, value, onCh
   );
 }
 
-export default function DonateSheet({ campaign, methods, onClose, initialMethod = '' }) {
+export default function DonateSheet({ campaign, methods, onClose, initialMethod = '', initialAmount = '' }) {
   const session = useSession();
   const [step, setStep] = useState('details'); // details -> pay -> done
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(initialAmount ? String(initialAmount) : '');
   const [methodKey, setMethodKey] = useState(initialMethod);
   const [tipChoice, setTipChoice] = useState(0); // a number, or 'custom'
   const [customTip, setCustomTip] = useState('');

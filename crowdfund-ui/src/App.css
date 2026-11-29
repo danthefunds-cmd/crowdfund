@@ -147,7 +147,7 @@ code {
 .btn-primary {
   background: var(--green);
   color: #fff;
-  box-shadow: 0 4px 14px rgb(2 169 92 / 0.28);
+  box-shadow: 0 6px 16px rgb(13 92 66 / 0.22);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -155,17 +155,27 @@ code {
 }
 
 .btn-outline {
-  background: #fff;
-  border-color: #d6d6d2;
-  color: var(--text-strong);
+  background: transparent;
+  border-color: var(--green);
+  color: var(--green-text);
 }
 
 .btn-outline:hover:not(:disabled) {
-  border-color: var(--text-strong);
+  background: var(--green-softer);
+}
+
+/* Yellow accent button (on green backgrounds and for highlights). */
+.btn-yellow {
+  background: var(--yellow);
+  color: var(--text-strong);
+}
+
+.btn-yellow:hover:not(:disabled) {
+  background: var(--yellow-hover);
 }
 
 .btn-white {
-  background: #fff;
+  background: var(--surface);
   color: var(--green-text);
 }
 
@@ -184,7 +194,7 @@ code {
 }
 
 .btn-danger-outline {
-  background: #fff;
+  background: var(--surface);
   border-color: rgb(196 49 75 / 0.4);
   color: var(--danger);
 }
@@ -232,7 +242,7 @@ code {
   top: 0;
   z-index: 20;
   padding-top: env(safe-area-inset-top);
-  background: rgb(255 255 255 / 0.92);
+  background: rgb(247 241 227 / 0.92);
   backdrop-filter: saturate(1.4) blur(12px);
   border-bottom: 1px solid var(--border);
 }
@@ -250,9 +260,10 @@ code {
   align-items: center;
   gap: 10px;
   color: var(--text-strong);
-  font-weight: 800;
-  font-size: 1.2rem;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
@@ -313,7 +324,7 @@ code {
 .step-card {
   padding: 32px 28px;
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   text-align: center;
@@ -358,7 +369,7 @@ code {
   gap: 24px;
   padding: clamp(28px, 5vw, 48px);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #02a95c, #018a4b);
+  background: var(--green);
   color: #fff;
 }
 
@@ -413,7 +424,7 @@ code {
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   color: inherit;
@@ -473,7 +484,7 @@ code {
   width: 100%;
   overflow: hidden;
   border-radius: 999px;
-  background: #e8ece9;
+  background: #e6dbc3;
 }
 
 .progress-sm {
@@ -547,7 +558,7 @@ code {
 .start-card {
   padding: clamp(20px, 4vw, 32px);
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
   scroll-margin-top: 90px;
@@ -727,7 +738,7 @@ textarea {
   padding: 13px 16px;
   border: 1.5px solid #dcdcd8;
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--surface);
   color: var(--text-strong);
   font-weight: 400;
   font-size: 1rem; /* 16px stops iOS zooming on focus */
@@ -748,7 +759,7 @@ input:focus,
 textarea:focus {
   outline: none;
   border-color: var(--green);
-  box-shadow: 0 0 0 4px rgb(2 169 92 / 0.15);
+  box-shadow: 0 0 0 4px rgb(13 92 66 / 0.15);
 }
 
 .money-input {
@@ -918,7 +929,7 @@ textarea:focus {
 .donate-box {
   padding: 28px 24px;
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
 }
@@ -987,7 +998,7 @@ textarea:focus {
   padding: 12px 8px 10px;
   border: 2px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--surface);
   color: var(--text-strong);
   font: inherit;
   cursor: pointer;
@@ -1006,7 +1017,7 @@ textarea:focus {
 .method-card.selected {
   border-color: var(--green);
   background: var(--green-softer);
-  box-shadow: 0 0 0 3px rgb(2 169 92 / 0.18);
+  box-shadow: 0 0 0 3px rgb(13 92 66 / 0.18);
 }
 
 .method-card input {
@@ -1019,7 +1030,7 @@ textarea:focus {
 }
 
 .method-card:has(input:focus-visible) {
-  outline: 3px solid rgb(2 169 92 / 0.45);
+  outline: 3px solid rgb(13 92 66 / 0.45);
   outline-offset: 2px;
 }
 
@@ -1183,7 +1194,7 @@ textarea:focus {
   padding: 0;
   border: 0;
   border-radius: 28px 28px 0 0;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-lg);
   overflow: auto;
@@ -1295,7 +1306,7 @@ textarea:focus {
   min-height: 50px;
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--surface);
   color: var(--text-strong);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1342,7 +1353,7 @@ textarea:focus {
 
 .method-badge-logo {
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
@@ -1377,7 +1388,7 @@ textarea:focus {
   padding: 12px 14px 12px 16px;
   border: 2px dashed #d6dcd8;
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--surface);
 }
 
 .pay-number span {
@@ -1444,7 +1455,7 @@ textarea:focus {
 .card {
   padding: 22px;
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
 }
@@ -1499,7 +1510,7 @@ textarea:focus {
 }
 
 .tab.active {
-  background: #fff;
+  background: var(--surface);
   color: var(--text-strong);
   box-shadow: var(--shadow-sm);
 }
@@ -1690,7 +1701,7 @@ textarea:focus {
 }
 
 .pay-box .field input {
-  background: #fff;
+  background: var(--surface);
 }
 
 /* =========================================================
@@ -1710,7 +1721,7 @@ textarea:focus {
   padding: 0 16px;
   border: 1.5px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--muted);
   font-weight: 600;
   font-size: 0.9rem;
@@ -1750,7 +1761,7 @@ select {
 select:focus {
   outline: none;
   border-color: var(--green);
-  box-shadow: 0 0 0 4px rgb(2 169 92 / 0.15);
+  box-shadow: 0 0 0 4px rgb(13 92 66 / 0.15);
 }
 
 .footer-link-btn {
@@ -1808,7 +1819,7 @@ select:focus {
   padding: 0 10px;
   border: 1.5px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text-strong);
   font-weight: 700;
   white-space: nowrap;
@@ -2016,7 +2027,7 @@ select:focus {
     padding: 16px 12px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: #fff;
+    background: var(--surface);
     box-shadow: var(--shadow-sm);
   }
 
@@ -2080,7 +2091,7 @@ select:focus {
   padding: 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--surface);
   box-shadow: var(--shadow-sm);
   color: inherit;
   text-decoration: none;
@@ -2152,7 +2163,7 @@ select:focus {
   padding: 0 14px;
   border: 1.5px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text-strong);
   font-weight: 600;
   font-size: 0.875rem;
@@ -2208,7 +2219,7 @@ select:focus {
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--surface);
   box-shadow: var(--shadow-sm);
   transition: opacity 0.15s;
 }
@@ -2402,12 +2413,12 @@ select:focus {
     padding: 6px 16px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: #fff;
+    background: var(--surface);
     box-shadow: var(--shadow-sm);
   }
 
   .data-table tbody tr:hover {
-    background: #fff;
+    background: var(--surface);
   }
 
   .data-table td {
@@ -2634,7 +2645,7 @@ select:focus {
   .data-table th:last-child {
     position: sticky;
     right: 0;
-    background: #fff;
+    background: var(--surface);
     box-shadow: -8px 0 12px -10px rgb(0 0 0 / 0.18);
   }
 
@@ -2770,9 +2781,11 @@ select:focus {
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg-warm);
+  background: var(--surface);
   box-shadow: var(--shadow-sm);
   touch-action: pan-y; /* let the page scroll vertically; horizontal swipes change slides */
+  /* The side-by-side layout depends on the slideshow's own width (it can sit next to the Donate card). */
+  container: slideshow / inline-size;
 }
 
 /* All slides share one grid cell, so the box is as tall as the tallest slide and never jumps. */
@@ -2821,9 +2834,9 @@ select:focus {
 .slide-title {
   margin: 0;
   color: var(--text-strong);
-  font-size: clamp(1.6rem, 6vw, 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.6rem, 5.4cqi, 2.7rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -2954,7 +2967,9 @@ select:focus {
   .slideshow-wrap {
     padding-top: 32px;
   }
+}
 
+@container slideshow (min-width: 700px) {
   .slide {
     grid-template-rows: none;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -3071,7 +3086,7 @@ select:focus {
 
 .account-link:hover .avatar,
 .account-link:focus-visible .avatar {
-  box-shadow: 0 0 0 3px rgb(2 169 92 / 0.3);
+  box-shadow: 0 0 0 3px rgb(13 92 66 / 0.3);
 }
 
 /* Desktop: the avatar alone is the account link (the label is for screen readers). */
@@ -3119,7 +3134,7 @@ select:focus {
     margin: 0;
     padding: 12px max(20px, env(safe-area-inset-left)) 20px;
     border-bottom: 1px solid var(--border);
-    background: #fff;
+    background: var(--surface);
     box-shadow: var(--shadow);
     max-height: calc(100dvh - 68px);
     overflow-y: auto;
@@ -3441,7 +3456,7 @@ select:focus {
 .faq-item {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--surface);
 }
 
 .faq-item summary {
@@ -3514,7 +3529,7 @@ select:focus {
   padding: 12px 48px 12px 46px;
   border: 1.5px solid #dcdcd8;
   border-radius: 99px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text-strong);
   font: inherit;
   font-size: 1rem;
@@ -3523,7 +3538,7 @@ select:focus {
 .search-box input:focus {
   outline: none;
   border-color: var(--green);
-  box-shadow: 0 0 0 4px rgb(2 169 92 / 0.15);
+  box-shadow: 0 0 0 4px rgb(13 92 66 / 0.15);
 }
 
 .search-box input::-webkit-search-cancel-button {
@@ -3580,7 +3595,7 @@ select:focus {
   padding: 0 14px;
   border: 1.5px solid var(--border);
   border-radius: 99px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text-strong);
   font: inherit;
   font-size: 0.92rem;
@@ -3665,4 +3680,387 @@ a.category-tag:hover {
 
 .field-warning {
   color: var(--warning);
+}
+
+/* =========================================================
+   Home: hero (slideshow + Donate now card), stats band, causes
+   ========================================================= */
+.home-hero {
+  display: grid;
+  gap: 24px;
+  padding-top: 24px;
+}
+
+@media (min-width: 1180px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: stretch;
+    padding-top: 36px;
+  }
+}
+
+.donate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  container: donate-card / inline-size;
+}
+
+.donate-card-title {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.1rem);
+}
+
+.donate-card-lead {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.donate-card-form {
+  display: grid;
+  gap: 16px;
+}
+
+/* Wider card (below the slideshow on tablets): choices left, number + button right. */
+@container donate-card (min-width: 620px) {
+  .donate-card-form {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 28px;
+  }
+
+  .donate-card-form > :nth-child(-n + 3) {
+    grid-column: 1;
+  }
+
+  .donate-card-form > :nth-child(n + 4) {
+    grid-column: 2;
+  }
+
+  .donate-card-form > .donate-card-recipient {
+    grid-row: 1 / span 2;
+    align-self: stretch;
+  }
+}
+
+.method-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.method-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-strong);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.method-pill input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.method-pill:hover {
+  border-color: var(--green);
+}
+
+.method-pill.selected {
+  border-color: var(--green);
+  background: var(--green-softer);
+  color: var(--green-text);
+}
+
+.method-pill:has(input:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.method-pill.unavailable {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.method-pill.unavailable:hover {
+  border-color: var(--border);
+}
+
+.amount-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.amount-pill {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-strong);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.amount-pill:hover {
+  border-color: var(--green);
+}
+
+.amount-pill.selected {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.donate-card-recipient {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--green-softer);
+}
+
+.donate-card-recipient p {
+  margin: 0;
+}
+
+.donate-card-recipient-label {
+  color: var(--text-strong);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.donate-card-number {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--green-text);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.donate-card-link {
+  justify-self: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Green stats band with live totals. */
+.stats-band {
+  margin-top: 40px;
+  background: var(--green);
+  color: #fff;
+}
+
+.stats-band-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 20px;
+  padding-block: 36px;
+}
+
+@media (min-width: 900px) {
+  .stats-band-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-block: 44px;
+  }
+}
+
+.stats-band-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.stats-band-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.1);
+  color: var(--yellow);
+}
+
+.stats-band-item strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.6vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.stats-band-item span span {
+  display: block;
+  color: rgb(255 255 255 / 0.82);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 420px) {
+  .stats-band-icon {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* "Help for every need": intro + category cards. */
+.causes {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .causes {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+    gap: 56px;
+  }
+}
+
+.causes-intro .section-title {
+  margin-bottom: 14px;
+  font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+}
+
+.causes-intro p {
+  margin: 0 0 24px;
+  color: var(--muted);
+  max-width: 34rem;
+}
+
+.causes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 520px) {
+  .causes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cause-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.cause-card:hover {
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+
+.cause-card:nth-child(even) {
+  background: var(--bg-warm);
+}
+
+.cause-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  background: var(--yellow-soft);
+  color: var(--green-text);
+}
+
+.cause-card h3 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.cause-card p {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.cause-card .link-arrow {
+  margin-top: auto;
+  color: var(--green-text);
+  font-size: 0.92rem;
+}
+
+/* Theme touches shared by all pages. */
+.cta-band {
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-band::after {
+  content: '';
+  position: absolute;
+  right: -60px;
+  bottom: -80px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: rgb(245 195 59 / 0.16);
+  pointer-events: none;
+}
+
+.cta-band > * {
+  position: relative;
+  z-index: 1;
+}
+
+.step-icon {
+  background: var(--yellow-soft);
+}
+
+.page-head h1 {
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+}
+
+.section-title {
+  font-weight: 700;
+}
+
+/* Home "Current funds": four across on wide screens. */
+@media (min-width: 1100px) {
+  .fund-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .fund-grid-4 .fund-card-body {
+    padding: 16px 16px 18px;
+  }
+}
+
+.donate-box-raised strong {
+  font-family: var(--font-display);
 }

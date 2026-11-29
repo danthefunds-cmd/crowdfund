@@ -13,3 +13,6 @@ dist/
 
 # Original source photos (the site uses the resized copies in crowdfund-ui/public/images/hero)
 demo-images/
+
+# Design references (not part of the site)
+design/
