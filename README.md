@@ -1,0 +1,169 @@
+# Crowdfund
+
+A crowdfunding website for The Gambia. People start a fund for a medical bill, school fees,
+an emergency or a community project. Donors give with **Wave, AfriMoney or QMoney** by sending
+money straight to the fund owner's own mobile-money number, then entering the transaction
+details on the site. Each donation stays **Pending** until the fund owner sees the money in
+their wallet and confirms it; only **Confirmed** donations count toward a fund's total.
+
+The wallets offer no public way to check a payment, so transaction IDs are verified by hand
+by the owner (or an admin). Crowdfund never holds the money.
+
+| Folder | What it is |
+|---|---|
+| `crowdfund-api/` | Laravel 13 API (PHP), MySQL, Sanctum bearer tokens |
+| `crowdfund-ui/` | React 19 single-page site built with Vite |
+| `docs/` | Project documents, API reference, diagrams |
+| `setup-db.sh` | Creates the MySQL database and user |
+
+Full endpoint list: [`docs/API.md`](docs/API.md). Diagrams: [`docs/diagrams/`](docs/diagrams/).
+
+## Features
+
+- Browse and search funds by category; fund pages with progress, recent confirmed donations and the owner's payment numbers.
+- Accounts (register, log in), profile, and the user's own Wave / AfriMoney / QMoney numbers.
+  Gambian numbers are checked on the server and in the browser: 9 digits starting 87 (Africell),
+  83 (QCell) or 86 (Comium), or 7-digit Gamcel numbers starting 9. AfriMoney needs an 87 number,
+  QMoney an 83 number. Old 7-digit numbers are refused with "Use the new 9-digit number, e.g. 87 XXX XXXX".
+- Start a fund (title, category, goal, story, optional photo). New funds wait for admin approval.
+- Donate: amount, method, transaction ID, the wallet number paid from and the payment time,
+  with an optional payment screenshot. A transaction ID can be used only once across all donations.
+- Owners: **My funds** with "Donations waiting for you" (Confirm / Reject). Donors: **My donations**.
+- Every donation status change is logged (who, when, old and new status).
+- Report a fund. Admin area: overview, users (suspend), funds (approve / hide / show),
+  donations, optional tips, reports.
+- Photos are resized on the server to small WebP files; the site is gzipped and cached for slow connections.
+
+## Requirements
+
+| Tool | Version used | Notes |
+|---|---|---|
+| PHP | 8.5 (8.3 or newer) | extensions: `pdo_mysql`, `gd` (with WebP), `exif`, `mbstring`, `openssl`, `fileinfo`, `zlib`, `curl`, `xml`, `bcmath`, `intl` |
+| Composer | 2.x | |
+| MySQL | 8.4 | |
+| Node.js | 26 (22 LTS or newer) | npm 11 |
+
+On Ubuntu, `php -m` lists the installed PHP extensions.
+
+## 1. Create the database
+
+```bash
+bash setup-db.sh
+```
+
+It asks for a new password for the MySQL user `crowdfund` (hidden), then runs `sudo mysql` to
+create the `crowdfund` database and that user. Use the same password in `.env` below.
+
+## 2. Set up the API
+
+```bash
+cd crowdfund-api
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+Edit `crowdfund-api/.env`:
+
+| Setting | Value |
+|---|---|
+| `DB_DATABASE` / `DB_USERNAME` | `crowdfund` (already set) |
+| `DB_PASSWORD` | the password you chose in step 1 |
+| `APP_ENV` / `APP_DEBUG` | `local` / `true` on your computer; `production` / `false` when others can reach it |
+| `PLATFORM_WAVE`, `PLATFORM_AFRIMONEY`, `PLATFORM_QMONEY` | optional: the platform's own numbers for tips. Leave empty to turn tips off |
+
+Never commit `.env` (it is in `.gitignore`).
+
+```bash
+php artisan migrate
+php artisan storage:link      # serves uploaded fund photos at /storage
+```
+
+## 3. Set up the website
+
+```bash
+cd crowdfund-ui
+npm install
+```
+
+No `.env` is needed: the site calls the API at `/api` on its own address.
+
+## 4. Run it
+
+**For development** (two terminals; the site reloads as you edit):
+
+```bash
+cd crowdfund-api && php artisan serve          # API on http://localhost:8000
+cd crowdfund-ui  && npm run dev                # site on http://localhost:5173 (forwards /api to :8000)
+```
+
+Open <http://localhost:5173>.
+
+**Site and API on one address** (what you share, e.g. through a tunnel):
+
+```bash
+cd crowdfund-ui  && npm run build              # builds the site into crowdfund-api/public/app
+cd crowdfund-api && php artisan serve --no-reload
+```
+
+Open <http://localhost:8000>. `php artisan serve` uses `crowdfund-api/server.php`, which adds cache
+headers and gzip. Add `PHP_CLI_SERVER_WORKERS=4` to `.env` (it needs `--no-reload`) so several
+requests are served at once. Run `npm run build` again after changing the site.
+
+To share it for a demo with a Cloudflare quick tunnel (after installing `cloudflared`):
+
+```bash
+cloudflared tunnel --url http://localhost:8000
+```
+
+## 5. Create the admin account
+
+```bash
+cd crowdfund-api
+php artisan admin:create
+```
+
+It asks for a name, email and password (typed twice, hidden). If the email already belongs to a
+user, that user becomes an admin with the new password. Log in at **Admin** in the site's footer
+(`#/admin`).
+
+Alternatively, `php artisan db:seed` (add `--force` when `APP_ENV=production`) creates a test user (`test@example.com`) and an admin
+(`SEED_ADMIN_EMAIL`, default `admin@example.com`). Their passwords come from `SEED_USER_PASSWORD` and
+`SEED_ADMIN_PASSWORD` in `.env` (at least 12 characters), or are generated and printed once.
+
+## 6. Run the tests
+
+The tests use their own MySQL database, `crowdfund_test`, and wipe it on every run. Your real
+`crowdfund` database is never used: `phpunit.xml` forces `crowdfund_test`, and `tests/TestCase.php`
+stops if the database name doesn't end in `_test`.
+
+```bash
+cd crowdfund-api
+bash scripts/setup-test-db.sh     # once: creates crowdfund_test (uses sudo mysql)
+php artisan test
+```
+
+Website checks:
+
+```bash
+cd crowdfund-ui
+npm run lint
+npm run build
+```
+
+## Useful commands
+
+| Command (in `crowdfund-api`) | What it does |
+|---|---|
+| `php artisan admin:create` | Create an admin or make a user an admin |
+| `php artisan images:compress-funds` | Convert older fund photos to small WebP files |
+| `php artisan images:webp in.jpg out.webp --width=1200 --max-kb=97` | Convert any image to WebP |
+| `php artisan route:list --path=api` | List the API endpoints |
+
+## Not built yet
+
+- No online payment provider is connected. Modem Pay (a Gambian payment gateway) is planned as
+  an optional "Pay online" method; today every donation is a direct wallet-to-wallet transfer
+  confirmed by the fund owner.
+- No automatic check of transaction IDs with Wave, AfriMoney or QMoney (`app/Payments/Drivers/Wave.php`
+  is where an API check would go).
