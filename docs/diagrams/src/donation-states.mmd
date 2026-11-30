@@ -1,0 +1,12 @@
+%% Donation status (app/Enums/DonationStatus.php). Only Confirmed counts toward totals.
+stateDiagram-v2
+    [*] --> Pending : donor submits (logged as donor or guest)
+    Pending --> Confirmed : fund owner or admin confirms
+    Pending --> Rejected : fund owner or admin rejects (optional reason)
+    Confirmed --> [*]
+    Rejected --> [*]
+    note right of Pending
+        Each change is stored in donation_status_changes
+        (who, actor, from, to, note, when).
+        A donation that is no longer Pending cannot change again.
+    end note

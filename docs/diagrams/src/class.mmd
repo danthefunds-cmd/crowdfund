@@ -1,0 +1,142 @@
+%% Class diagram of the Laravel back end: Eloquent models, the payment-method
+%% layer and the main support classes (app/Models, app/Payments, app/Support).
+classDiagram
+    direction LR
+    class User {
+        +int id
+        +string name
+        +string email
+        +string? phone
+        +string password
+        +bool is_admin
+        +datetime? suspended_at
+        +paymentNumbers() HasMany
+        +funds() HasMany
+        +donations() HasMany
+        +isSuspended() bool
+    }
+    class UserPaymentNumber {
+        +int id
+        +string method
+        +string number
+        +user() BelongsTo
+    }
+    class Campaign {
+        +int id
+        +string title
+        +string category
+        +string? organizer_name
+        +string description
+        +float goal_amount
+        +string? image_path
+        +datetime? approved_at
+        +datetime? hidden_at
+        +CATEGORIES$
+        +owner() BelongsTo
+        +donations() HasMany
+        +reports() HasMany
+        +status() string
+        +isPublic() bool
+        +donationNumbers(PaymentMethods) array
+        +imageUrl() string?
+        +cardImageUrl() string?
+        +scopeVisible()
+        +scopeWithTotals()
+    }
+    class Donation {
+        +int id
+        +string? donor_name
+        +float amount
+        +string? payment_method
+        +string? recipient_number
+        +string? sender_number
+        +datetime? paid_at
+        +string? screenshot_path
+        +string? transaction_id
+        +DonationStatus status
+        +datetime? reviewed_at
+        +campaign() BelongsTo
+        +donor() BelongsTo
+        +reviewer() BelongsTo
+        +tip() HasOne
+        +statusChanges() HasMany
+        +normalizeTransactionId(string)$ string
+        +logCreated(User?, actor)
+        +review(DonationStatus, User?, actor, note?) bool
+    }
+    class DonationStatusChange {
+        +int id
+        +string actor
+        +DonationStatus? from_status
+        +DonationStatus to_status
+        +string? note
+        +datetime created_at
+    }
+    class Tip {
+        +int id
+        +float amount
+        +string method
+        +string transaction_id
+        +DonationStatus status
+    }
+    class Report {
+        +int id
+        +string reason
+        +string? note
+        +string status
+        +REASONS$
+        +fund() BelongsTo
+        +user() BelongsTo
+    }
+    class DonationStatus {
+        <<enumeration>>
+        Pending
+        Confirmed
+        Rejected
+    }
+    class PaymentMethod {
+        <<interface>>
+        +key() string
+        +label() string
+        +publicDetails() array
+        +networks() array?
+        +acceptsTips() bool
+        +verify(Donation) DonationStatus
+        +verifyTip(Tip) DonationStatus
+    }
+    class ManualTransfer {
+        +verify(Donation) Pending
+    }
+    class Wave {
+        +verify(Donation) Pending
+    }
+    class PaymentMethods {
+        +all() array
+        +find(key) PaymentMethod?
+        +usableNumbers(saved) array
+        +numberProblem(key, number) string?
+    }
+    class GambianPhone {
+        <<utility>>
+        +normalize(input)$ string?
+        +network(input)$ string?
+        +problem(input, networks)$ string?
+        +isCurrent(number)$ bool
+    }
+
+    User "1" --> "0..*" UserPaymentNumber : owns numbers
+    User "0..1" --> "0..*" Campaign : owns funds
+    Campaign "1" --> "0..*" Donation : receives
+    User "0..1" --> "0..*" Donation : gives
+    User "0..1" --> "0..*" Donation : reviews
+    Donation "1" --> "0..*" DonationStatusChange : history
+    User "0..1" --> "0..*" DonationStatusChange : made by
+    Donation "1" --> "0..1" Tip : optional tip
+    Campaign "1" --> "0..*" Report : reported in
+    User "1" --> "0..*" Report : files
+    Donation ..> DonationStatus
+    PaymentMethod <|.. ManualTransfer
+    ManualTransfer <|-- Wave
+    PaymentMethods o-- PaymentMethod : config/payments.php
+    Campaign ..> PaymentMethods : donationNumbers()
+    PaymentMethods ..> GambianPhone

@@ -1,0 +1,10 @@
+%% Fund status (Campaign::status()): derived from approved_at, hidden_at and confirmed total.
+stateDiagram-v2
+    [*] --> Pending : owner starts a fund
+    Pending --> Active : admin approves
+    Active --> Completed : confirmed donations reach the goal
+    Pending --> Hidden : admin hides
+    Active --> Hidden : admin hides / report handled
+    Completed --> Hidden : admin hides
+    Hidden --> Active : admin shows again (was approved)
+    Hidden --> Pending : admin shows again (never approved)

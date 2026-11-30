@@ -1,0 +1,12 @@
+{
+  "name": "crowdfund-diagrams",
+  "private": true,
+  "description": "Renders the Mermaid sources and HTML wireframes in src/ to PNG and SVG",
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "devDependencies": {
+    "mermaid": "11.12.1"
+  }
+}

@@ -1,0 +1,57 @@
+%% Generated from information_schema of the migrated MySQL database (php artisan migrate).
+%% Column notes give the exact MySQL type, nullability, default, foreign key and unique rules.
+%% Laravel's own support tables (from the 0001_01_01_* migrations). No foreign keys.
+erDiagram
+    password_reset_tokens {
+        varchar email PK "varchar(255) NOT NULL"
+        varchar token "varchar(255) NOT NULL"
+        timestamp created_at "timestamp NULL"
+    }
+    sessions {
+        varchar id PK "varchar(255) NOT NULL"
+        bigint user_id "bigint unsigned NULL"
+        varchar ip_address "varchar(45) NULL"
+        text user_agent "text NULL"
+        longtext payload "longtext NOT NULL"
+        int last_activity "int NOT NULL"
+    }
+    cache {
+        varchar key PK "varchar(255) NOT NULL"
+        mediumtext value "mediumtext NOT NULL"
+        bigint expiration "bigint NOT NULL"
+    }
+    cache_locks {
+        varchar key PK "varchar(255) NOT NULL"
+        varchar owner "varchar(255) NOT NULL"
+        bigint expiration "bigint NOT NULL"
+    }
+    jobs {
+        bigint id PK "bigint unsigned NOT NULL"
+        varchar queue "varchar(255) NOT NULL"
+        longtext payload "longtext NOT NULL"
+        smallint attempts "smallint unsigned NOT NULL"
+        int reserved_at "int unsigned NULL"
+        int available_at "int unsigned NOT NULL"
+        int created_at "int unsigned NOT NULL"
+    }
+    job_batches {
+        varchar id PK "varchar(255) NOT NULL"
+        varchar name "varchar(255) NOT NULL"
+        int total_jobs "int NOT NULL"
+        int pending_jobs "int NOT NULL"
+        int failed_jobs "int NOT NULL"
+        longtext failed_job_ids "longtext NOT NULL"
+        mediumtext options "mediumtext NULL"
+        int cancelled_at "int NULL"
+        int created_at "int NOT NULL"
+        int finished_at "int NULL"
+    }
+    failed_jobs {
+        bigint id PK "bigint unsigned NOT NULL"
+        varchar uuid UK "varchar(255) NOT NULL unique"
+        varchar connection "varchar(255) NOT NULL"
+        varchar queue "varchar(255) NOT NULL"
+        longtext payload "longtext NOT NULL"
+        longtext exception "longtext NOT NULL"
+        timestamp failed_at "timestamp NOT NULL default CURRENT_TIMESTAMP"
+    }

@@ -1,0 +1,26 @@
+%% Sequence: a donation from payment to owner confirmation.
+sequenceDiagram
+    autonumber
+    actor D as Donor
+    participant W as Donor's wallet app
+    participant UI as React site
+    participant API as Laravel API
+    participant DB as MySQL
+    actor O as Fund owner
+    D->>UI: Open fund, choose amount + method
+    UI->>API: GET /api/campaigns/{id}
+    API-->>UI: fund + owner's numbers (payment_methods)
+    D->>W: Send money to the owner's number
+    W-->>D: Confirmation SMS with transaction ID
+    D->>UI: Enter transaction ID, wallet number, payment time (+ screenshot)
+    UI->>API: POST /api/campaigns/{id}/donations
+    API->>DB: validate, transaction_id unique in donations and tips
+    API->>DB: insert donation (status pending) + history line
+    API-->>UI: 201 pending
+    O->>UI: My funds → Donations waiting for you
+    UI->>API: GET /api/account/incoming-donations
+    O->>W: Check the payment really arrived
+    O->>UI: Confirm (or Reject with a reason)
+    UI->>API: POST /api/account/incoming-donations/{id}/confirm
+    API->>DB: update only if still pending, log who/when/old/new
+    API-->>UI: 200 confirmed (counts toward the total)

@@ -1,0 +1,37 @@
+%% Navigation flow of the React site (hash routes in crowdfund-ui/src/App.jsx).
+flowchart TB
+    home["#/ Home<br/>slideshow · donate card · stats · current funds"]
+    browse["#/browse<br/>search + category filter"]
+    start["#/start<br/>Start a fund form"]
+    fund["#/fund/:id<br/>fund page"]
+    donate["Donate sheet<br/>1 amount + method → 2 pay + details → done"]
+    login["#/login?next=…<br/>log in / create account"]
+    account["#/account<br/>profile + mobile-money numbers"]
+    myfunds["#/my-funds<br/>my funds + Donations waiting for you"]
+    mydon["#/my-donations"]
+    info["#/how-it-works · #/about · #/contact<br/>#/faq · #/terms · #/privacy"]
+    admin["#/admin overview"]
+    adminpages["#/admin/users · /users/:id · /funds<br/>/donations · /tips · /reports"]
+
+    home -- navbar / footer --> browse
+    home -- "Start a fund" --> start
+    home -- fund card --> fund
+    home -- "Donate now card" --> donate
+    home --> info
+    browse --> fund
+    fund -- "Donate now" --> donate
+    fund -- "Report (not logged in)" --> login
+    login -- "next" --> fund
+    start -- "must log in first" --> login
+    start -- "no mobile-money number" --> account
+    start -- "fund created" --> fund
+    login -- "next" --> start
+    login -- "next" --> myfunds
+    login --> account
+    account --> myfunds
+    account --> mydon
+    donate -- "done (logged in)" --> mydon
+    myfunds --> fund
+    mydon --> fund
+    home -- "footer: Admin (admin login)" --> admin
+    admin --> adminpages
