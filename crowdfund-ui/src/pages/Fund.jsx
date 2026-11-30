@@ -102,7 +102,7 @@ export default function Fund({ id }) {
 
         <div className="fund-layout">
           <div className="fund-photo-area">
-            <FundImage fund={fund} className="fund-hero-image" eager />
+            <FundImage fund={fund} className="fund-hero-image" eager full />
           </div>
 
           <div className="fund-title-area">

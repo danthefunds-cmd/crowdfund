@@ -6,45 +6,54 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /**
- * Saves an uploaded fund photo. The image is decoded and re-encoded as JPEG,
- * which strips metadata (e.g. GPS location from phone cameras) and guarantees
- * that only real image data is stored. Large images are scaled down.
+ * Saves a fund photo as two small WebP files on the public disk:
+ *
+ *   funds/<uuid>.webp      up to 1200px wide, for the fund page
+ *   funds/<uuid>-600.webp  up to 600px wide, for fund cards
+ *
+ * The full one aims for under 100 KB and the card one for under 60 KB. File names are never reused, so browsers and
+ * Cloudflare may cache them forever.
  */
 class FundImage
 {
-    private const MAX_WIDTH = 1600;
+    public const FULL_WIDTH = 1200;
+
+    public const CARD_WIDTH = 600;
+
+    public const MAX_BYTES = 97 * 1024;
+
+    public const CARD_MAX_BYTES = 60 * 1024;
 
     public static function store(UploadedFile $file): string
     {
-        $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
-        if ($source === false) {
-            throw ValidationException::withMessages(['image' => 'That file could not be read as an image.']);
+        return self::storeFromPath((string) $file->getRealPath(), 'image');
+    }
+
+    /** @return string the full-size path; the card path is cardPath() of it */
+    public static function storeFromPath(string $source, string $field = 'image'): string
+    {
+        try {
+            $image = WebpImage::fromFile($source);
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages([$field => $e->getMessage()]);
         }
 
-        $width = imagesx($source);
-        $height = imagesy($source);
-        if ($width > self::MAX_WIDTH) {
-            $scaled = imagescale($source, self::MAX_WIDTH, (int) round($height * self::MAX_WIDTH / $width));
-            imagedestroy($source);
-            $source = $scaled;
-        }
-
-        // Flatten transparency onto white so PNGs don't turn black.
-        $canvas = imagecreatetruecolor(imagesx($source), imagesy($source));
-        imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
-        imagecopy($canvas, $source, 0, 0, 0, 0, imagesx($source), imagesy($source));
-        imagedestroy($source);
-
-        ob_start();
-        imagejpeg($canvas, null, 85);
-        $jpeg = ob_get_clean();
-        imagedestroy($canvas);
-
-        $path = 'funds/'.Str::uuid().'.jpg';
-        Storage::disk('public')->put($path, $jpeg);
+        $path = 'funds/'.Str::uuid().'.webp';
+        $disk = Storage::disk('public');
+        $disk->put($path, $image->webp(self::FULL_WIDTH, self::MAX_BYTES));
+        $disk->put(self::cardPath($path), $image->webp(self::CARD_WIDTH, self::CARD_MAX_BYTES));
 
         return $path;
+    }
+
+    /** The card-size version of a stored photo, or null for older photos saved without one. */
+    public static function cardPath(?string $path): ?string
+    {
+        return $path && str_ends_with($path, '.webp')
+            ? substr($path, 0, -5).'-'.self::CARD_WIDTH.'.webp'
+            : null;
     }
 }

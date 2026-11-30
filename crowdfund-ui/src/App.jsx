@@ -1,20 +1,22 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { checkSession, useSession } from './auth';
 import Footer from './components/Footer';
 import Navbar from './components/Navbar';
-import About from './pages/About';
-import Account from './pages/Account';
-import Admin from './pages/Admin';
-import Browse from './pages/Browse';
-import Contact from './pages/Contact';
-import Faq from './pages/Faq';
-import Fund from './pages/Fund';
 import Home from './pages/Home';
-import HowItWorks from './pages/HowItWorks';
-import Login from './pages/Login';
-import MyFunds from './pages/MyFunds';
-import Privacy from './pages/Privacy';
-import Terms from './pages/Terms';
+
+// Every page but Home downloads only when first opened, so the homepage loads less code.
+const About = lazy(() => import('./pages/About'));
+const Account = lazy(() => import('./pages/Account'));
+const Admin = lazy(() => import('./pages/Admin'));
+const Browse = lazy(() => import('./pages/Browse'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Faq = lazy(() => import('./pages/Faq'));
+const Fund = lazy(() => import('./pages/Fund'));
+const HowItWorks = lazy(() => import('./pages/HowItWorks'));
+const Login = lazy(() => import('./pages/Login'));
+const MyFunds = lazy(() => import('./pages/MyFunds'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
 import './App.css';
 
 /**
@@ -92,7 +94,7 @@ export default function App() {
       </a>
       <Navbar path={path} session={session} />
       <main className="page" id="main" tabIndex={-1}>
-        {page}
+        <Suspense fallback={<div className="page-loading" role="status" aria-label="Loading" />}>{page}</Suspense>
       </main>
       <Footer session={session} />
     </div>

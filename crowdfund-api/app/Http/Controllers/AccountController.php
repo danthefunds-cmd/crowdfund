@@ -83,6 +83,7 @@ class AccountController extends Controller
                 'donations_count' => (int) $c->donations_count,
                 'pending_donations_count' => (int) $c->pending_donations_count,
                 'image_url' => $c->imageUrl(),
+                'card_image_url' => $c->cardImageUrl(),
                 'status' => $c->status(),
                 'created_at' => $c->created_at,
             ]);

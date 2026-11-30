@@ -4064,3 +4064,8 @@ a.category-tag:hover {
 .donate-box-raised strong {
   font-family: var(--font-display);
 }
+
+/* Shown for a moment while a page's code downloads. */
+.page-loading {
+  min-height: 60vh;
+}

@@ -10,15 +10,19 @@ const PALETTES = [
   ['#eaf7f7', '#ffc56b', '#a9dede', '#3aa7a7'],
 ];
 
-/** Fund photo, or a friendly drawn placeholder when there is none (or it fails to load). */
-export default function FundImage({ fund, className = '', eager = false }) {
+/**
+ * Fund photo, or a friendly drawn placeholder when there is none (or it fails to load).
+ * Cards use the small 600px version; `full` (the fund page) uses the 1200px one.
+ */
+export default function FundImage({ fund, className = '', eager = false, full = false }) {
   const [failed, setFailed] = useState(false);
+  const src = full ? fund.image_url : (fund.card_image_url ?? fund.image_url);
 
-  if (fund.image_url && !failed) {
+  if (src && !failed) {
     return (
       <div className={`fund-image ${className}`}>
         <img
-          src={fund.image_url}
+          src={src}
           alt=""
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"

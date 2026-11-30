@@ -35,7 +35,8 @@ function usePageHidden() {
  *     label="Stories from our community"
  *     slides={[{
  *       id: 'school',
- *       image: '/images/hero/children.webp',
+ *       image: childrenLarge,                 // imported from src/assets, e.g. import childrenLarge from '../assets/hero/children-1200.webp'
+ *       srcSet: `${childrenSmall} 600w, ${childrenLarge} 1200w`,  // optional: smaller files for phones
  *       alt: 'Children smiling at the camera',
  *       imagePosition: 'center 40%',        // optional: which part of the photo to keep when cropped
  *       title: 'Help a child start school strong',
@@ -53,8 +54,19 @@ function usePageHidden() {
  * pause button is pressed, and never auto-plays for people who asked their
  * system for reduced motion. Arrows, dots, swipe and the left/right keys
  * move between slides.
+ *
+ * Only the first photo loads with the page. The next one loads once the first
+ * has arrived and the browser is idle, and after that each move loads the
+ * slide after it, so a slow connection is never busy with photos nobody sees.
  */
-export default function HeroSlideshow({ slides, interval = 5000, label = 'Slideshow', footer = null }) {
+export default function HeroSlideshow({
+  slides,
+  interval = 5000,
+  label = 'Slideshow',
+  footer = null,
+  // How wide the photo shows, so the browser can pick from srcSet (phones: full width).
+  sizes = '(min-width: 1024px) 720px, 100vw',
+}) {
   const count = slides.length;
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -63,6 +75,10 @@ export default function HeroSlideshow({ slides, interval = 5000, label = 'Slides
   const reducedMotion = usePrefersReducedMotion();
   const pageHidden = usePageHidden();
   const touchStart = useRef(null);
+  // Slides allowed to load their photo (see above).
+  const [wanted, setWanted] = useState(() => new Set([0]));
+  const want = (...indexes) =>
+    setWanted((w) => (indexes.every((i) => w.has(i)) ? w : new Set([...w, ...indexes])));
 
   const playing = count > 1 && !stopped && !reducedMotion;
   const running = playing && !hovered && !focused && !pageHidden;
@@ -73,6 +89,19 @@ export default function HeroSlideshow({ slides, interval = 5000, label = 'Slides
     const t = setTimeout(() => setIndex((i) => (i + 1) % count), interval);
     return () => clearTimeout(t);
   }, [running, index, count, interval]);
+
+  // Moving to a slide loads it (if it hasn't yet) and the one after it.
+  useEffect(() => {
+    if (count === 0 || index === 0) return;
+    want(index % count, (index + 1) % count);
+  }, [index, count]);
+
+  /** The first photo is in: fetch the second while the visitor reads. */
+  function onFirstLoad() {
+    if (count < 2) return;
+    const later = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
+    later(() => want(1));
+  }
 
   if (count === 0) return null;
   const current = index % count; // stays valid if the slides list shrinks
@@ -136,15 +165,19 @@ export default function HeroSlideshow({ slides, interval = 5000, label = 'Slides
               inert={!active}
             >
               <div className="slide-media">
-                <img
-                  src={s.image}
-                  alt={s.alt ?? ''}
-                  style={s.imagePosition ? { objectPosition: s.imagePosition } : undefined}
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  fetchPriority={i === 0 ? 'high' : undefined}
-                  decoding="async"
-                  draggable={false}
-                />
+                {(wanted.has(i) || active) && (
+                  <img
+                    src={s.image}
+                    srcSet={s.srcSet}
+                    sizes={s.srcSet ? sizes : undefined}
+                    alt={s.alt ?? ''}
+                    style={s.imagePosition ? { objectPosition: s.imagePosition } : undefined}
+                    fetchPriority={i === 0 ? 'high' : 'low'}
+                    decoding="async"
+                    draggable={false}
+                    onLoad={i === 0 ? onFirstLoad : undefined}
+                  />
+                )}
               </div>
               <div className="slide-copy">
                 <h2 className="slide-title">{s.title}</h2>

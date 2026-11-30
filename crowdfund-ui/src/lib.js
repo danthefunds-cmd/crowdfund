@@ -1,3 +1,6 @@
+import waveLogo from './assets/payments/wave.webp';
+import afrimoneyLogo from './assets/payments/afrimoney.webp';
+import qmoneyLogo from './assets/payments/qmoney.webp';
 /** Format an amount in Gambian Dalasi, e.g. 1450 -> "D1,450", 12.5 -> "D12.50". */
 export function formatMoney(value) {
   const n = Number(value) || 0;
@@ -96,14 +99,14 @@ export async function shrinkImage(file, maxWidth = 1600) {
 }
 
 /**
- * Logo per payment method (files in public/images/payments).
+ * Logo per payment method (files in src/assets/payments).
  * `iconPosition` picks which part of the logo shows in small square icons
  * (QMoney's file is wide, so the icon uses its left-hand hand symbol).
  */
 export const METHOD_LOGOS = {
-  wave: { src: `${import.meta.env.BASE_URL}images/payments/wave.png`, iconPosition: 'center' },
-  afrimoney: { src: `${import.meta.env.BASE_URL}images/payments/afrimoney.png`, iconPosition: 'center' },
-  qmoney: { src: `${import.meta.env.BASE_URL}images/payments/qmoney.png`, iconPosition: 'left center' },
+  wave: { src: waveLogo, iconPosition: 'center' },
+  afrimoney: { src: afrimoneyLogo, iconPosition: 'center' },
+  qmoney: { src: qmoneyLogo, iconPosition: 'left center' },
 };
 
 export const methodLogo = (key) => METHOD_LOGOS[key] ?? null;

@@ -132,6 +132,7 @@ class CampaignController extends Controller
             'raised_amount' => (float) ($campaign->raised_amount ?? 0),
             'donations_count' => (int) $campaign->donations_count,
             'image_url' => $campaign->imageUrl(),
+            'card_image_url' => $campaign->cardImageUrl(),
             'status' => $campaign->status(),
             'is_owner' => $viewer !== null && $campaign->user_id === $viewer->id,
             'created_at' => $campaign->created_at,

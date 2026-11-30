@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CompressResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // X-Forwarded-* headers so Laravel sees each visitor's real IP (used by the rate limits)
         // and the https scheme.
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
+        // Gzip JSON and HTML responses; matters over a slow tunnel.
+        $middleware->append(CompressResponse::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

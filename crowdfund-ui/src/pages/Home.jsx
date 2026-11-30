@@ -6,6 +6,18 @@ import HeroSlideshow from '../components/HeroSlideshow';
 import Icon from '../components/Icon';
 import MethodBadge from '../components/MethodBadge';
 import { formatMoney } from '../lib';
+import children1200 from '../assets/hero/children-1200.webp';
+import children600 from '../assets/hero/children-600.webp';
+import clinic1200 from '../assets/hero/clinic-1200.webp';
+import clinic600 from '../assets/hero/clinic-600.webp';
+import farm1200 from '../assets/hero/farm-1200.webp';
+import farm600 from '../assets/hero/farm-600.webp';
+import water1200 from '../assets/hero/water-1200.webp';
+import water600 from '../assets/hero/water-600.webp';
+import relief1200 from '../assets/hero/relief-1200.webp';
+import relief600 from '../assets/hero/relief-600.webp';
+import supplies1200 from '../assets/hero/supplies-1200.webp';
+import supplies600 from '../assets/hero/supplies-600.webp';
 
 const STEPS = [
   {
@@ -32,12 +44,14 @@ const ACTIONS = [
   { label: 'Help Now', href: '#/browse', variant: 'outline' },
 ];
 
-// Photos live in public/images/hero. imagePosition picks which part of the photo stays in view when cropped.
-const HERO = `${import.meta.env.BASE_URL}images/hero/`;
+// Photos live in src/assets/hero, each at 1200px and 600px wide (make new ones with
+// `php artisan images:webp`). Phones download the 600px one. imagePosition picks which
+// part of the photo stays in view when cropped.
+const photo = (large, small) => ({ image: large, srcSet: `${small} 600w, ${large} 1200w` });
 const HERO_SLIDES = [
   {
     id: 'school',
-    image: `${HERO}children.webp`,
+    ...photo(children1200, children600),
     alt: 'A group of laughing children reaching toward the camera',
     imagePosition: 'center 40%',
     title: 'Help a child start school strong',
@@ -46,7 +60,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'health',
-    image: `${HERO}clinic.webp`,
+    ...photo(clinic1200, clinic600),
     alt: 'A health worker listening to a baby’s heartbeat while the mother holds the child',
     imagePosition: '60% 35%',
     title: 'Medical bills shouldn’t stand in the way of care',
@@ -55,7 +69,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'farm',
-    image: `${HERO}farm.webp`,
+    ...photo(farm1200, farm600),
     alt: 'Farmers working together in a maize field',
     imagePosition: 'center 78%',
     title: 'Back a farm through to harvest',
@@ -64,7 +78,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'water',
-    image: `${HERO}water.webp`,
+    ...photo(water1200, water600),
     alt: 'Clean water running from an outdoor tap into a child’s cupped hands',
     imagePosition: 'center 60%',
     title: 'Bring clean water closer to home',
@@ -73,7 +87,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'relief',
-    image: `${HERO}relief.webp`,
+    ...photo(relief1200, relief600),
     alt: 'Volunteers standing beside donated water and supplies',
     imagePosition: 'center 55%',
     title: 'When disaster strikes, neighbours step in',
@@ -82,7 +96,7 @@ const HERO_SLIDES = [
   },
   {
     id: 'together',
-    image: `${HERO}supplies.webp`,
+    ...photo(supplies1200, supplies600),
     alt: 'A crowd of volunteers sorting boxes of donated food and water',
     imagePosition: 'center 52%',
     title: 'Small gifts add up to real help',

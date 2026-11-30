@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DonationStatus;
 use App\Payments\PaymentMethods;
+use App\Support\FundImage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,8 +14,11 @@ use Illuminate\Support\Facades\Storage;
 class Campaign extends Model
 {
     public const STATUS_PENDING = 'pending';     // waiting for admin approval
+
     public const STATUS_ACTIVE = 'active';       // live, still raising
+
     public const STATUS_COMPLETED = 'completed'; // live, confirmed donations reached the goal
+
     public const STATUS_HIDDEN = 'hidden';       // hidden by an admin
 
     /** Fund categories. Keep in sync with CATEGORIES in crowdfund-ui/src/site.js. */
@@ -119,6 +123,14 @@ class Campaign extends Model
     public function imageUrl(): ?string
     {
         return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;
+    }
+
+    /** The 600px version for fund cards; falls back to the full photo for older uploads. */
+    public function cardImageUrl(): ?string
+    {
+        $card = FundImage::cardPath($this->image_path);
+
+        return $card ? Storage::disk('public')->url($card) : $this->imageUrl();
     }
 
     /** Adds raised_amount (confirmed) and donations_count (confirmed) to a query. */
