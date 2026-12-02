@@ -1,5 +1,8 @@
 <?php
 
+use App\Payments\Drivers\ManualTransfer;
+use App\Payments\Drivers\Wave;
+
 /*
 |--------------------------------------------------------------------------
 | Payment methods
@@ -25,9 +28,23 @@ return [
         'symbol' => 'D',
     ],
 
+    /*
+    | Modem Pay: optional "Pay online with Modem Pay", TEST MODE ONLY (see
+    | app/Payments/ModemPay.php). It turns on only when MODEMPAY_SECRET_KEY is
+    | a test key (sk_test_...). The webhook needs MODEMPAY_WEBHOOK_SECRET.
+    */
+    'modempay' => [
+        'secret_key' => env('MODEMPAY_SECRET_KEY'),
+        'public_key' => env('MODEMPAY_PUBLIC_KEY'),
+        'webhook_secret' => env('MODEMPAY_WEBHOOK_SECRET'),
+        'api_url' => env('MODEMPAY_API_URL', 'https://api.modempay.com/v1'),
+        'min_amount' => 10, // Modem Pay's minimum, in GMD
+        'timeout' => 15,
+    ],
+
     'drivers' => [
-        'manual' => App\Payments\Drivers\ManualTransfer::class,
-        'wave' => App\Payments\Drivers\Wave::class,
+        'manual' => ManualTransfer::class,
+        'wave' => Wave::class,
     ],
 
     'methods' => [

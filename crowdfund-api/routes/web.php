@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\OnlineDonationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -19,3 +20,8 @@ Route::get('/', function () {
         'Cache-Control' => 'no-cache',
     ]);
 });
+
+// Modem Pay sends the donor back here after checkout; this only redirects to the fund page.
+Route::get('payments/modempay/{result}/{donation}', [OnlineDonationController::class, 'returned'])
+    ->whereIn('result', ['done', 'cancelled'])
+    ->whereNumber('donation');

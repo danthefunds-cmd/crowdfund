@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Payments\ModemPay;
 use App\Payments\PaymentMethods;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PaymentMethods::class, fn () => new PaymentMethods(config('payments')));
+        $this->app->singleton(ModemPay::class, fn () => new ModemPay(config('payments.modempay')));
     }
 
     /**
@@ -42,5 +44,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('create-fund', fn (Request $r) => Limit::perMinute(10)->by('create-fund:'.($r->user()?->id ?? $r->ip())));
         RateLimiter::for('report', fn (Request $r) => Limit::perMinute(10)->by('report:'.($r->user()?->id ?? $r->ip())));
         RateLimiter::for('review', fn (Request $r) => Limit::perMinute(60)->by('review:'.($r->user()?->id ?? $r->ip())));
+        // Modem Pay's webhook (signed); a generous cap that still stops floods.
+        RateLimiter::for('webhook', fn (Request $r) => Limit::perMinute(300)->by('webhook:'.$r->ip()));
     }
 }

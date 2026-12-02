@@ -66,7 +66,11 @@ export default function Fund({ id }) {
   const isLive = fund.status === 'active' || fund.status === 'completed';
   // Donors pay the owner's own numbers; with none saved, the fund can't take donations.
   const methods = fund.payment_methods ?? [];
-  const canDonate = isLive && methods.length > 0;
+  // Optional "Pay online with Modem Pay" (test mode), when the site has it set up.
+  const online = fund.online_payment ?? null;
+  const canDonate = isLive && (methods.length > 0 || Boolean(online));
+  // Back from Modem Pay's checkout: #/fund/12?payment=done|cancelled
+  const paymentReturn = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('payment');
   const openDonate = (method = '') => canDonate && setDonating({ method });
   const organizer = fund.organizer_name || 'Fund organizer';
 
@@ -76,6 +80,18 @@ export default function Fund({ id }) {
         <a href="#/browse" className="back-link">
           <Icon name="arrowLeft" size={16} /> All funds
         </a>
+
+        {paymentReturn === 'done' && (
+          <p className="alert alert-success" role="status">
+            Thank you! Modem Pay is confirming your online payment. It counts toward this fund once Modem Pay tells us it
+            succeeded{session ? ' (see My donations)' : ''}.
+          </p>
+        )}
+        {paymentReturn === 'cancelled' && (
+          <p className="alert alert-warning" role="status">
+            The online payment was cancelled, so nothing was charged. You can try again or pay by mobile-money transfer.
+          </p>
+        )}
 
         {!isLive && (
           <div className={`notice ${fund.status === 'hidden' ? 'notice-danger' : 'notice-wait'}`} role="status">
@@ -135,7 +151,7 @@ export default function Fund({ id }) {
             <div className="pay-choices" hidden={methods.length === 0}>
               <p className="pay-choices-label">Pay with</p>
               <div className="method-cards">
-                {methods.map((m) => (
+                {[...methods, ...(online ? [{ ...online, label: 'Pay online' }] : [])].map((m) => (
                   <MethodCard key={m.key} method={m} onClick={() => openDonate(m.key)} />
                 ))}
               </div>
@@ -198,6 +214,7 @@ export default function Fund({ id }) {
         <DonateSheet
           campaign={fund}
           methods={methods}
+          online={isLive ? online : null}
           initialMethod={donating.method}
           onClose={() => setDonating(null)}
         />

@@ -55,6 +55,9 @@ export const getPaymentMethods = () => request('/payment-methods');
 export const getStats = () => request('/stats');
 export const createCampaign = (formData, token) => post('/campaigns', formData, { token });
 export const donate = (campaignId, donation, token) => post(`/campaigns/${campaignId}/donations`, donation, { token });
+/** Pay online with Modem Pay (test mode): returns the donation and the checkout link. */
+export const donateOnline = (campaignId, data, token) =>
+  post(`/campaigns/${campaignId}/donations/online`, data, { token });
 
 // User accounts
 export const register = (data) => post('/auth/register', data);

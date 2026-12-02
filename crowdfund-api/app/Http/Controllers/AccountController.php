@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\DonationStatus;
 use App\Models\Campaign;
+use App\Payments\ModemPay;
 use App\Payments\PaymentMethod;
 use App\Payments\PaymentMethods;
 use App\Rules\GambianMobile;
@@ -69,7 +70,7 @@ class AccountController extends Controller
     {
         $funds = $request->user()->funds()
             ->withTotals()
-            ->withCount(['donations as pending_donations_count' => fn ($q) => $q->where('status', DonationStatus::Pending)])
+            ->withCount(['donations as pending_donations_count' => fn ($q) => $q->where('status', DonationStatus::Pending)->where('payment_method', '!=', ModemPay::METHOD)])
             ->latest()
             ->latest('id')
             ->get()

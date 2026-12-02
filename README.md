@@ -160,10 +160,34 @@ npm run build
 | `php artisan images:webp in.jpg out.webp --width=1200 --max-kb=97` | Convert any image to WebP |
 | `php artisan route:list --path=api` | List the API endpoints |
 
+## Modem Pay (optional, test mode only)
+
+Donors can choose **Pay online (Modem Pay)** instead of a wallet transfer. The site creates a
+Modem Pay payment intent and sends the donor to Modem Pay's checkout page. The donation stays
+**Pending** until Modem Pay's signed webhook reports `charge.succeeded` for the right amount; then
+it is confirmed automatically (logged as "system"). A failed charge leaves it Pending; a
+cancelled or expired payment rejects it. Wallet transfers still need the fund owner to confirm.
+
+It is **test mode only**: it turns on only when `MODEMPAY_SECRET_KEY` is a test key (`sk_test_...`),
+and the webhook ignores live-mode events. In test mode no real money moves, but confirmed test
+donations do count toward the fund's total, so use a test fund.
+
+1. In `crowdfund-api/.env` set `MODEMPAY_SECRET_KEY` and `MODEMPAY_PUBLIC_KEY` (Modem Pay dashboard,
+   **Developers → API keys**, test mode).
+2. The webhook address must be public https. With a Cloudflare quick tunnel to port 8000, it is
+   `https://<your-tunnel>.trycloudflare.com/api/webhooks/modempay`.
+3. In the dashboard: **Developers → Webhooks**, enter that address and save. Reveal the signing
+   secret (Modem Pay emails you a one-time code) and put it in `.env` as `MODEMPAY_WEBHOOK_SECRET`.
+   Saving the address again creates a new secret, and a quick tunnel gets a new address every time
+   `cloudflared` restarts, so update both each time.
+
+The webhook (`POST /api/webhooks/modempay`) checks the `x-modem-signature` header: the hex
+HMAC-SHA512 of the raw body, keyed with the webhook secret. Wrong or missing gives 400. Each event
+is handled once; repeated deliveries return 200 and do nothing.
+
 ## Not built yet
 
-- No online payment provider is connected. Modem Pay (a Gambian payment gateway) is planned as
-  an optional "Pay online" method; today every donation is a direct wallet-to-wallet transfer
-  confirmed by the fund owner.
-- No automatic check of transaction IDs with Wave, AfriMoney or QMoney (`app/Payments/Drivers/Wave.php`
+- Modem Pay live mode. Online payments go to the platform's Modem Pay account, not the fund
+  owner's wallet, so live use would need payouts to owners (or Modem Pay sub-accounts) first.
+- No automatic check of wallet transaction IDs with Wave, AfriMoney or QMoney (`app/Payments/Drivers/Wave.php`
   is where an API check would go).

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { donate } from '../api';
+import { donate, donateOnline } from '../api';
 import { useSession } from '../auth';
 import { copyText, formatMoney, gambianMobile, shrinkImage } from '../lib';
 import MethodBadge from './MethodBadge';
@@ -69,7 +69,29 @@ function PayBlock({ step, title, method, number, accountName, label, value, onCh
   );
 }
 
-export default function DonateSheet({ campaign, methods, onClose, initialMethod = '', initialAmount = '' }) {
+/** The "Pay online" step: no transfer to make, Modem Pay's own page takes the payment. */
+function OnlinePay({ amount, online, saving }) {
+  return (
+    <section className="pay-box stack">
+      <p className="pay-box-title">
+        Pay <strong>{formatMoney(amount)}</strong> online with Modem Pay
+      </p>
+      <p className="muted">
+        You'll go to Modem Pay's secure page to pay, then come back here. Your donation is confirmed automatically
+        once Modem Pay tells us the payment succeeded; nobody needs to check a wallet.
+      </p>
+      {online.test_mode && (
+        <p className="alert alert-warning">
+          <strong>Test mode.</strong> No real money is taken. Use Modem Pay's test details to try it.
+        </p>
+      )}
+      {saving && <p className="muted small">Opening Modem Pay…</p>}
+    </section>
+  );
+}
+
+export default function DonateSheet({ campaign, methods: walletMethods, online = null, onClose, initialMethod = '', initialAmount = '' }) {
+  const methods = online ? [...walletMethods, { ...online, label: 'Pay online (Modem Pay)' }] : walletMethods;
   const session = useSession();
   const [step, setStep] = useState('details'); // details -> pay -> done
   const [amount, setAmount] = useState(initialAmount ? String(initialAmount) : '');
@@ -87,6 +109,7 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
   const [saving, setSaving] = useState(false);
 
   const method = methods.find((m) => m.key === methodKey);
+  const isOnline = Boolean(online) && methodKey === online.key;
   const amountNum = Number(amount);
   const tipsAvailable = Boolean(method?.tip_number);
   const showTip = tipsAvailable && amountNum >= 1;
@@ -105,6 +128,9 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
     e.preventDefault();
     if (!(amountNum >= 1)) return setError('Please enter an amount of at least D1.');
     if (!method) return setError('Please choose how you will pay.');
+    if (isOnline && amountNum < online.min_amount) {
+      return setError(`Online payments must be at least ${formatMoney(online.min_amount)}.`);
+    }
     if (tipChoice === 'custom' && customTip !== '' && tip > 0 && tip < 1) {
       return setError('A tip must be at least D1, or choose D0.');
     }
@@ -119,6 +145,19 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
       return setError('The screenshot must be a JPG, PNG or WebP image.');
     }
     setScreenshot(file ?? null);
+  }
+
+  async function payOnline(e) {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const res = await donateOnline(campaign.id, { amount: amountNum, donor_name: donorName.trim() || null }, session?.token);
+      window.location.assign(res.payment_link); // Modem Pay's checkout; it sends the donor back to this fund
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
   }
 
   async function submit(e) {
@@ -303,7 +342,22 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
         </form>
       )}
 
-      {step === 'pay' && method && (
+      {step === 'pay' && isOnline && (
+        <form onSubmit={payOnline} className="stack">
+          <OnlinePay amount={amountNum} online={online} saving={saving} />
+          {error && <p className="alert alert-error" role="alert">{error}</p>}
+          <div className="row">
+            <button type="button" className="btn btn-ghost" onClick={() => setStep('details')} disabled={saving}>
+              Back
+            </button>
+            <button type="submit" className="btn btn-primary grow" disabled={saving}>
+              {saving ? 'Opening Modem Pay…' : 'Continue to Modem Pay'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {step === 'pay' && method && !isOnline && (
         <form onSubmit={submit} className="stack">
           {method.number ? (
             <>

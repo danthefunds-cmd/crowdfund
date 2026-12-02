@@ -6,6 +6,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\IncomingDonationController;
+use App\Http\Controllers\ModemPayWebhookController;
+use App\Http\Controllers\OnlineDonationController;
 use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StatsController;
@@ -19,8 +21,12 @@ $member = ['auth:sanctum', EnsureNotSuspended::class];
 // Public (donating works for guests; a logged-in donor is linked to the donation)
 Route::apiResource('campaigns', CampaignController::class)->only(['index', 'show']);
 Route::post('campaigns/{campaign}/donations', [DonationController::class, 'store'])->middleware('throttle:donate');
+Route::post('campaigns/{campaign}/donations/online', [OnlineDonationController::class, 'store'])->middleware('throttle:donate');
 Route::get('payment-methods', [PaymentMethodController::class, 'index']);
 Route::get('stats', StatsController::class);
+
+// Modem Pay webhook (test mode): signed by Modem Pay, no login. See ModemPayWebhookController.
+Route::post('webhooks/modempay', ModemPayWebhookController::class)->middleware('throttle:webhook');
 
 // User accounts
 Route::prefix('auth')->group(function () use ($member) {

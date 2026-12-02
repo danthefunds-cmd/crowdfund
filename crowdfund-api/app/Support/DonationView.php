@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Donation;
 use App\Models\DonationStatusChange;
+use App\Payments\ModemPay;
 use App\Payments\PaymentMethods;
 
 /** What each audience sees of a donation. */
@@ -54,6 +55,10 @@ class DonationView
 
     private static function methodLabel(?string $key): string
     {
+        if ($key === ModemPay::METHOD) {
+            return ModemPay::LABEL;
+        }
+
         return ($key ? app(PaymentMethods::class)->find($key)?->label() : null) ?? '—';
     }
 }

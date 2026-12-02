@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\User;
+use App\Payments\ModemPay;
 use App\Payments\PaymentMethod;
 use App\Payments\PaymentMethods;
 use App\Support\FundImage;
@@ -94,6 +95,13 @@ class CampaignController extends Controller
             ...$this->present($campaign->loadTotals(), $viewer),
             'recent_donations' => $recent,
             'payment_methods' => $this->donationMethods($campaign, $methods),
+            // "Pay online with Modem Pay": test mode only, null when not set up.
+            'online_payment' => app(ModemPay::class)->enabled() ? [
+                'key' => ModemPay::METHOD,
+                'label' => ModemPay::LABEL,
+                'test_mode' => true,
+                'min_amount' => app(ModemPay::class)->minAmount(),
+            ] : null,
         ]);
     }
 
