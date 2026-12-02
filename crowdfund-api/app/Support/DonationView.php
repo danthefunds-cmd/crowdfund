@@ -53,7 +53,8 @@ class DonationView
     /** Relations forReviewer() reads; eager-load them to avoid one query per row. */
     public const REVIEWER_RELATIONS = ['campaign:id,title,user_id', 'statusChanges.user:id,name'];
 
-    private static function methodLabel(?string $key): string
+    /** "Wave", "Modem Pay", ... for a donation's payment_method. */
+    public static function methodLabel(?string $key): string
     {
         if ($key === ModemPay::METHOD) {
             return ModemPay::LABEL;

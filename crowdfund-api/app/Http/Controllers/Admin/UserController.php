@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\User;
 use App\Payments\PaymentMethods;
+use App\Support\DonationView;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -149,7 +150,7 @@ class UserController extends Controller
             'donor_name' => $d->donor_name,
             'amount' => (float) $d->amount,
             'method' => $d->payment_method,
-            'method_label' => $this->methods->find($d->payment_method)?->label() ?? '—',
+            'method_label' => DonationView::methodLabel($d->payment_method),
             'transaction_id' => $d->transaction_id,
             'status' => $d->status,
             'created_at' => $d->created_at,

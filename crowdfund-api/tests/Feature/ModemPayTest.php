@@ -226,6 +226,11 @@ class ModemPayTest extends TestCase
         $donation->refresh();
         $this->assertSame(DonationStatus::Confirmed, $donation->status);
         $this->assertSame('MP-REF-1001', $donation->transaction_id);
+        // Admin user page labels it too.
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        Sanctum::actingAs($admin);
+        $this->getJson("/api/admin/users/{$this->owner->id}")->assertJsonPath('donations_received.0.method_label', 'Modem Pay');
         $this->assertNotNull($donation->paid_at);
         $this->assertNull($donation->reviewed_by);
         $this->assertSame(450.0, $this->raised());
