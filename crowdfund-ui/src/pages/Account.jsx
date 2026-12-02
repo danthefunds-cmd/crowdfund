@@ -150,7 +150,15 @@ export default function Account() {
       <a href="#/my-funds" className="card account-shortcut">
         <span>
           <strong>My funds</strong>
-          <span className="muted small">See the funds you started and how much they have raised.</span>
+          <span className="muted small">Your funds, and donations waiting for you to confirm.</span>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+
+      <a href="#/my-donations" className="card account-shortcut">
+        <span>
+          <strong>My donations</strong>
+          <span className="muted small">Every gift you made while logged in, and whether it is confirmed.</span>
         </span>
         <span aria-hidden="true">→</span>
       </a>

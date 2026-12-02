@@ -139,7 +139,7 @@ stops if the database name doesn't end in `_test`.
 
 ```bash
 cd crowdfund-api
-bash scripts/setup-test-db.sh     # once: creates crowdfund_test (uses sudo mysql)
+bash scripts/setup-test-db.sh     # once: creates crowdfund_test with the DB_ login in .env
 php artisan test
 ```
 

@@ -9,7 +9,7 @@ use App\Payments\PaymentMethod;
 
 /**
  * Donor sends money to the fund owner's number themselves and types in the
- * transaction ID. An admin checks it and confirms.
+ * transaction ID. The fund owner (or an admin) checks their wallet and confirms.
  */
 class ManualTransfer implements PaymentMethod
 {

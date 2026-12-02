@@ -114,6 +114,8 @@ class CampaignController extends Controller
                 'label' => $m->label(),
                 'number' => $numbers[$m->key()],
                 'account_name' => $campaign->owner->name,
+                // Networks a donor's own wallet can be on (e.g. AfriMoney: africell), for the sender number.
+                'networks' => $m->networks(),
                 ...$m->publicDetails(),
             ])
             ->values()

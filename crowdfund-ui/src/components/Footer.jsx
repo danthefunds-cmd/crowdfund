@@ -63,6 +63,7 @@ export default function Footer({ session }) {
             {session ? (
               <>
                 <a href="#/my-funds">My funds</a>
+                <a href="#/my-donations">My donations</a>
                 <a href="#/account">My account</a>
                 <button type="button" className="footer-link-btn" onClick={endSession}>
                   Log out

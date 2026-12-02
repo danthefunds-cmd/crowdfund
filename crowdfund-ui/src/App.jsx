@@ -14,6 +14,7 @@ const Faq = lazy(() => import('./pages/Faq'));
 const Fund = lazy(() => import('./pages/Fund'));
 const HowItWorks = lazy(() => import('./pages/HowItWorks'));
 const Login = lazy(() => import('./pages/Login'));
+const MyDonations = lazy(() => import('./pages/MyDonations'));
 const MyFunds = lazy(() => import('./pages/MyFunds'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const Terms = lazy(() => import('./pages/Terms'));
@@ -28,7 +29,8 @@ import './App.css';
  *   #/how-it-works, #/about, #/contact, #/faq, #/terms, #/privacy
  *   #/login?next=/fund/12    log in / create account, then go back
  *   #/account                My account (your Wave / AfriMoney / QMoney numbers)
- *   #/my-funds               Funds you started, in every status
+ *   #/my-funds               Funds you started, and donations waiting for you to confirm
+ *   #/my-donations           Donations you made while logged in
  *   #/admin                  admin
  */
 function readRoute() {
@@ -64,6 +66,7 @@ const PAGES = {
   '/login': ['Log in · Crowdfund', (q) => <Login next={q.get('next')} />],
   '/account': ['My account · Crowdfund', () => <Account />],
   '/my-funds': ['My funds · Crowdfund', () => <MyFunds />],
+  '/my-donations': ['My donations · Crowdfund', () => <MyDonations />],
 };
 
 export default function App() {

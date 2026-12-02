@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\DonationController;
+use App\Http\Controllers\IncomingDonationController;
 use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StatsController;
@@ -42,7 +43,18 @@ Route::middleware($member)->group(function () {
         Route::get('funds', [AccountController::class, 'funds']);
         Route::put('profile', [AccountController::class, 'updateProfile']);
         Route::put('payment-numbers', [AccountController::class, 'updateNumbers']);
+
+        // My donations (gifts I made while logged in)
+        Route::get('donations', [DonationController::class, 'mine']);
+
+        // Donations to my funds, waiting for me to confirm or reject
+        Route::get('incoming-donations', [IncomingDonationController::class, 'index']);
+        Route::post('incoming-donations/{donation}/confirm', [IncomingDonationController::class, 'confirm'])->middleware('throttle:review');
+        Route::post('incoming-donations/{donation}/reject', [IncomingDonationController::class, 'reject'])->middleware('throttle:review');
     });
+
+    // Payment screenshot: fund owner, admins and the donor only
+    Route::get('donations/{donation}/screenshot', [DonationController::class, 'screenshot']);
 });
 
 // Admin

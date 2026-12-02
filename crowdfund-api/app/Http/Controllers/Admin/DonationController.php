@@ -6,12 +6,15 @@ use App\Enums\DonationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Donation;
 use App\Payments\PaymentMethods;
+use App\Support\DonationView;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class DonationController extends Controller
 {
+    private const RELATIONS = [...DonationView::REVIEWER_RELATIONS, 'campaign.owner:id,name', 'tip', 'donor:id,name,email'];
+
     public function __construct(private readonly PaymentMethods $methods) {}
 
     /**
@@ -26,7 +29,7 @@ class DonationController extends Controller
         ]);
         $status = $data['status'] ?? DonationStatus::Pending->value;
 
-        $donations = Donation::with(['campaign:id,title,user_id', 'campaign.owner:id,name', 'tip', 'donor:id,name,email'])
+        $donations = Donation::with(self::RELATIONS)
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->when($data['method'] ?? null, fn ($q, $m) => $q->where('payment_method', $m))
             ->latest()
@@ -43,53 +46,41 @@ class DonationController extends Controller
         ]);
     }
 
-    public function confirm(Donation $donation): JsonResponse
+    public function confirm(Request $request, Donation $donation): JsonResponse
     {
-        return $this->review($donation, DonationStatus::Confirmed);
+        return $this->review($request, $donation, DonationStatus::Confirmed);
     }
 
-    public function reject(Donation $donation): JsonResponse
+    public function reject(Request $request, Donation $donation): JsonResponse
     {
-        return $this->review($donation, DonationStatus::Rejected);
+        return $this->review($request, $donation, DonationStatus::Rejected);
     }
 
-    private function review(Donation $donation, DonationStatus $status): JsonResponse
+    private function review(Request $request, Donation $donation, DonationStatus $status): JsonResponse
     {
-        // Only move it if it is still pending, so two admins can't both act on it.
-        $updated = Donation::whereKey($donation->id)
-            ->where('status', DonationStatus::Pending)
-            ->update(['status' => $status, 'reviewed_at' => now()]);
+        $note = $request->validate(['note' => ['nullable', 'string', 'max:255']])['note'] ?? null;
 
-        abort_if($updated === 0, 409, 'This donation has already been reviewed.');
+        // Only moves it if it is still pending, so two people can't both act on it. Logged.
+        abort_unless($donation->review($status, $request->user(), Donation::ACTOR_ADMIN, $note), 409, 'This donation has already been reviewed.');
 
-        return response()->json($this->present($donation->fresh(['campaign:id,title,user_id', 'campaign.owner:id,name', 'tip', 'donor:id,name,email'])));
+        return response()->json($this->present($donation->load(self::RELATIONS)));
     }
 
     private function present(Donation $d): array
     {
         return [
-            'id' => $d->id,
+            ...DonationView::forReviewer($d),
             'campaign' => [
                 'id' => $d->campaign->id,
                 'title' => $d->campaign->title,
                 'owner' => $d->campaign->owner ? ['id' => $d->campaign->owner->id, 'name' => $d->campaign->owner->name] : null,
             ],
-            'donor_name' => $d->donor_name,
             'donor_user' => $d->donor ? ['id' => $d->donor->id, 'name' => $d->donor->name, 'email' => $d->donor->email] : null,
-            'amount' => (float) $d->amount,
-            'payment_method' => $d->payment_method,
-            'payment_method_label' => $this->methods->find($d->payment_method)?->label() ?? '—',
-            // The fund owner's number the donor paid (null for older donations paid to the platform).
-            'recipient_number' => $d->recipient_number,
-            'transaction_id' => $d->transaction_id,
-            'status' => $d->status,
             'tip' => $d->tip ? [
                 'amount' => (float) $d->tip->amount,
                 'transaction_id' => $d->tip->transaction_id,
                 'status' => $d->tip->status,
             ] : null,
-            'created_at' => $d->created_at,
-            'reviewed_at' => $d->reviewed_at,
         ];
     }
 }

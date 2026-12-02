@@ -3,6 +3,7 @@ import { getMyFunds } from '../api';
 import { endSession, useSession } from '../auth';
 import FundImage from '../components/FundImage';
 import ProgressBar from '../components/ProgressBar';
+import WaitingDonations from '../components/WaitingDonations';
 import { formatDay, formatMoney, percentRaised } from '../lib';
 
 const STATUS = {
@@ -31,7 +32,7 @@ function MyFundRow({ fund }) {
         {fund.pending_donations_count > 0 && (
           <p className="muted small">
             {fund.pending_donations_count} more {fund.pending_donations_count === 1 ? 'donation is' : 'donations are'}{' '}
-            waiting to be confirmed.
+            waiting for you to confirm.
           </p>
         )}
         {status.note && <p className="muted small">{status.note}</p>}
@@ -45,6 +46,7 @@ export default function MyFunds() {
   const token = session?.token;
   const [funds, setFunds] = useState(null);
   const [error, setError] = useState('');
+  const [reloads, setReloads] = useState(0); // bumped after a donation is confirmed, to refresh totals
 
   useEffect(() => {
     if (!token) return;
@@ -59,7 +61,7 @@ export default function MyFunds() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, reloads]);
 
   if (!session) {
     return (
@@ -83,6 +85,8 @@ export default function MyFunds() {
           Start a fund
         </a>
       </header>
+
+      {funds?.length > 0 && <WaitingDonations token={token} onReviewed={() => setReloads((n) => n + 1)} />}
 
       {error && <p className="alert alert-error" role="alert">{error}</p>}
 

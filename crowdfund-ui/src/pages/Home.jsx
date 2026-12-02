@@ -33,7 +33,7 @@ const STEPS = [
   {
     icon: 'phone',
     title: 'Receive donations',
-    text: 'Supporters give with Wave, AfriMoney or QMoney. Every gift is checked by our team.',
+    text: 'Supporters give with Wave, AfriMoney or QMoney. You confirm each gift once it is in your wallet.',
   },
 ];
 

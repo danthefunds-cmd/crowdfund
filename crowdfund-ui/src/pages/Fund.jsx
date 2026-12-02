@@ -164,7 +164,7 @@ export default function Fund({ id }) {
 
             <p className="trust-note">
               <Icon name="shield" size={18} />
-              Every donation is checked by our team before it is added to the total.
+              Every donation is confirmed by the organizer, once the money is in their wallet, before it is added to the total.
             </p>
           </aside>
 

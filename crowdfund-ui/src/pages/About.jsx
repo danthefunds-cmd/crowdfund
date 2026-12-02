@@ -7,7 +7,7 @@ const VALUES = [
   },
   {
     title: 'Honest',
-    text: 'Every fund is checked before it goes live, every donation is checked before it counts, and anyone can report a fund.',
+    text: 'Every fund is checked before it goes live, every donation is confirmed by the organizer before it counts, and anyone can report a fund.',
   },
   {
     title: 'Direct',
@@ -47,7 +47,7 @@ export default function About() {
         <h2>How we keep it safe</h2>
         <ul>
           <li>New funds are checked by our team before anyone can see them.</li>
-          <li>Donations show as pending until we have checked the payment.</li>
+          <li>Donations show as pending until the organizer confirms the money arrived in their wallet.</li>
           <li>Anyone with an account can report a fund, and we can hide funds and suspend accounts.</li>
         </ul>
         <p>

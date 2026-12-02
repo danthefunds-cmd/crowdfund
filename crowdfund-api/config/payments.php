@@ -12,7 +12,7 @@
 | platform's own numbers for optional tips.
 |
 | - "manual": collects the donor's transaction ID and leaves the donation
-|   Pending for an admin to review.
+|   Pending until the fund owner (or an admin) confirms it.
 | - "wave": Wave's own driver. It works like "manual" today, and is where
 |   Wave's API will be added later (see app/Payments/Drivers/Wave.php).
 |

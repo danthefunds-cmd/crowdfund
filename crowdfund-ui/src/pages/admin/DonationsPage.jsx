@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminDonationList, adminReview, getPaymentMethods } from '../../api';
+import { DonationHistory, ScreenshotButton } from '../../components/DonationDetails';
 import MethodBadge from '../../components/MethodBadge';
 import { formatDate, formatMoney } from '../../lib';
 import { Empty, Pagination, StatusPill, TxnId, useAdminList } from './shared';
@@ -30,11 +31,15 @@ export default function DonationsPage({ token, onLogout, initialStatus = 'pendin
   }, [data, setCount]);
 
   async function review(d, action) {
-    if (action === 'reject' && !window.confirm(`Reject ${formatMoney(d.amount)} (${d.transaction_id})?`)) return;
+    let note = null;
+    if (action === 'reject') {
+      note = window.prompt(`Reject ${formatMoney(d.amount)} (${d.transaction_id})?\n\nOptional: why?`, '');
+      if (note === null) return;
+    }
     setBusyId(d.id);
     setError('');
     try {
-      const updated = await adminReview(token, d.id, action);
+      const updated = await adminReview(token, d.id, action, note?.trim() || null);
       setData((x) => ({
         ...x,
         pending_count: Math.max(0, x.pending_count - 1),
@@ -146,12 +151,20 @@ export default function DonationsPage({ token, onLogout, initialStatus = 'pendin
                     <span className="muted small cell-sub">
                       {d.recipient_number ? `Paid to ${d.recipient_number}` : 'Paid to platform number'}
                     </span>
+                    {d.sender_number && <span className="muted small cell-sub">From {d.sender_number}</span>}
                   </td>
                   <td data-label="Transaction ID" className="cell-txn">
                     <dl className="inline-dl"><TxnId value={d.transaction_id} /></dl>
+                    {d.has_screenshot && <ScreenshotButton token={token} donationId={d.id} />}
                   </td>
-                  <td data-label="Status"><StatusPill status={d.status} /></td>
-                  <td data-label="Date">{formatDate(d.created_at)}</td>
+                  <td data-label="Status">
+                    <StatusPill status={d.status} />
+                    <DonationHistory history={d.history} />
+                  </td>
+                  <td data-label="Date">
+                    {formatDate(d.created_at)}
+                    {d.paid_at && <span className="muted small cell-sub">Paid {formatDate(d.paid_at)}</span>}
+                  </td>
                   <td data-label="" className="cell-actions">
                     {d.status === 'pending' && (
                       <>

@@ -1,10 +1,19 @@
 import { useState } from 'react';
 import { donate } from '../api';
 import { useSession } from '../auth';
-import { copyText, formatMoney } from '../lib';
+import { copyText, formatMoney, gambianMobile, shrinkImage } from '../lib';
 import MethodBadge from './MethodBadge';
 import { MethodCardContent } from './MethodCard';
+import PhoneField from './PhoneField';
 import Sheet from './Sheet';
+
+const SCREENSHOT_MAX_MB = 2;
+
+/** "2026-11-30T14:05" in local time, for <input type="datetime-local">. */
+function localDateTime(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 const QUICK_AMOUNTS = [100, 250, 500, 1000];
 const TIP_AMOUNTS = [0, 25, 50, 100];
@@ -70,6 +79,10 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
   const [donorName, setDonorName] = useState('');
   const [transactionId, setTransactionId] = useState('');
   const [tipTransactionId, setTipTransactionId] = useState('');
+  const [senderNumber, setSenderNumber] = useState('');
+  const [paidAt, setPaidAt] = useState(() => localDateTime());
+  const [screenshot, setScreenshot] = useState(null);
+  const [showErrors, setShowErrors] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -99,22 +112,53 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
     setStep('pay');
   }
 
+  function pickScreenshot(file) {
+    setError('');
+    if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      setScreenshot(null);
+      return setError('The screenshot must be a JPG, PNG or WebP image.');
+    }
+    setScreenshot(file ?? null);
+  }
+
   async function submit(e) {
     e.preventDefault();
+    setShowErrors(true);
     if (hasTip && tipTransactionId.trim() === transactionId.trim()) {
       return setError('The tip is a separate payment, so it needs its own transaction ID.');
     }
+    const sender = gambianMobile(senderNumber, method.networks ?? null);
+    if (!senderNumber.trim()) return setError('Enter the wallet number you paid from.');
+    if (sender.error) return setError(sender.error);
+    const paidDate = new Date(paidAt);
+    if (!paidAt || Number.isNaN(paidDate.getTime())) return setError('Enter when you made the payment.');
+    if (paidDate.getTime() > Date.now() + 10 * 60 * 1000) return setError("The payment time can't be in the future.");
+
     setSaving(true);
     setError('');
     try {
-      await donate(campaign.id, {
+      const fields = {
         amount: amountNum,
         payment_method: method.key,
         transaction_id: transactionId.trim(),
+        sender_number: sender.number,
+        paid_at: paidDate.toISOString(),
         donor_name: donorName.trim() || null,
         tip_amount: hasTip ? tip : 0,
         tip_transaction_id: hasTip ? tipTransactionId.trim() : null,
-      }, session?.token);
+      };
+      let body = fields;
+      if (screenshot) {
+        // Shrunk in the browser first: quicker on mobile data and under the 2 MB limit.
+        const small = await shrinkImage(screenshot, 1080);
+        if (small.size > SCREENSHOT_MAX_MB * 1024 * 1024) {
+          throw new Error(`The screenshot must be smaller than ${SCREENSHOT_MAX_MB} MB.`);
+        }
+        body = new FormData();
+        for (const [k, v] of Object.entries(fields)) if (v !== null) body.append(k, v);
+        body.append('screenshot', small);
+      }
+      await donate(campaign.id, body, session?.token);
       setStep('done');
     } catch (err) {
       setError(err.message);
@@ -310,6 +354,48 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
             </p>
           )}
 
+          {method.number && (
+            <section className="pay-details stack">
+              <p className="pay-details-title">Your payment</p>
+              <PhoneField
+                label={`${method.label} number you paid from`}
+                value={senderNumber}
+                onChange={(v) => {
+                  setSenderNumber(v);
+                  setError('');
+                }}
+                networks={method.networks ?? null}
+                showError={showErrors}
+              />
+              <label className="field">
+                When did you pay?
+                <input
+                  type="datetime-local"
+                  value={paidAt}
+                  onChange={(e) => {
+                    setPaidAt(e.target.value);
+                    setError('');
+                  }}
+                  required
+                />
+              </label>
+              <div className="field">
+                <label htmlFor="donation-screenshot">
+                  Screenshot of the payment <span className="optional">(optional)</span>
+                </label>
+                <input
+                  id="donation-screenshot"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => pickScreenshot(e.target.files?.[0])}
+                />
+                <p className="muted small">
+                  Helps the organizer find your payment. Only they, you and our team can see it.
+                </p>
+              </div>
+            </section>
+          )}
+
           {error && <p className="alert alert-error" role="alert">{error}</p>}
 
           <div className="row">
@@ -337,9 +423,16 @@ export default function DonateSheet({ campaign, methods, onClose, initialMethod 
                 and your <strong>{formatMoney(tip)}</strong> tip
               </>
             )}{' '}
-            via {method.label} {hasTip ? 'are' : 'is'} <strong>pending</strong>. The donation will be added to the
-            total once our team has checked the payment.
+            via {method.label} {hasTip ? 'are' : 'is'} <strong>pending</strong>. It is added to the fund's total
+            once {method.account_name || 'the organizer'} sees the money in their {method.label} wallet and confirms it.
           </p>
+          {session ? (
+            <a href="#/my-donations" className="btn btn-outline btn-block" onClick={onClose}>
+              See it in My donations
+            </a>
+          ) : (
+            <p className="muted small">Log in next time you give to follow your donations in My donations.</p>
+          )}
           <button type="button" className="btn btn-primary btn-block" onClick={onClose}>
             Done
           </button>

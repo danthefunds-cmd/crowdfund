@@ -38,12 +38,12 @@ const DONOR_STEPS = [
   {
     icon: 'phone',
     title: 'Send the money',
-    text: "Send it from your phone to the organizer's number shown, then type in the transaction ID from your confirmation message.",
+    text: "Send it from your phone to the organizer's number shown, then enter the transaction ID, your number and the time you paid. A screenshot is optional.",
   },
   {
     icon: 'check',
-    title: 'We confirm it',
-    text: "Our team checks the payment, then your gift is added to the fund's total.",
+    title: 'The organizer confirms it',
+    text: "The organizer checks their wallet and confirms your gift, then it is added to the fund's total.",
   },
 ];
 
@@ -99,7 +99,7 @@ export default function HowItWorks() {
         <div className="card">
           <h3>Checked by people</h3>
           <p>
-            Every fund is checked before it goes live, and every donation is checked before it counts. Anyone can report a
+            Every fund is checked before it goes live, and every donation is confirmed by the organizer before it counts. Anyone can report a
             fund that looks wrong.
           </p>
         </div>

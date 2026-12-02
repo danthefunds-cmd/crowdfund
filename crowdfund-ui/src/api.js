@@ -68,14 +68,33 @@ export const saveProfile = (token, profile) =>
   request('/account/profile', { token, method: 'PUT', body: JSON.stringify(profile) });
 export const savePaymentNumbers = (token, numbers) =>
   request('/account/payment-numbers', { token, method: 'PUT', body: JSON.stringify(numbers) });
+export const getMyDonations = (token) => request('/account/donations', { token });
+export const getIncomingDonations = (token, status = 'pending') =>
+  request(`/account/incoming-donations?status=${encodeURIComponent(status)}`, { token });
+export const reviewIncomingDonation = (token, id, action, note) =>
+  post(`/account/incoming-donations/${id}/${action}`, note ? { note } : null, { token });
+
+/** A payment screenshot (private: needs the login token), as a temporary object URL for <img>. */
+export async function getScreenshotUrl(token, donationId) {
+  let res;
+  try {
+    res = await fetch(`${API_URL}/donations/${donationId}/screenshot`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new ApiError('Could not reach the server. Check your connection and try again.', 0);
+  }
+  if (!res.ok) throw new ApiError(res.status === 404 ? 'Screenshot not found.' : `Request failed (${res.status})`, res.status);
+  return URL.createObjectURL(await res.blob());
+}
 
 // Admin
 export const adminLogin = (email, password) => post('/admin/login', { email, password });
 export const adminLogout = (token) => post('/admin/logout', null, { token });
 export const adminDonations = (token, status) =>
   request(`/admin/donations?status=${encodeURIComponent(status)}`, { token });
-export const adminReview = (token, id, action) =>
-  post(`/admin/donations/${id}/${action}`, null, { token });
+export const adminReview = (token, id, action, note) =>
+  post(`/admin/donations/${id}/${action}`, note ? { note } : null, { token });
 export const adminTips = (token, status) => request(`/admin/tips?status=${encodeURIComponent(status)}`, { token });
 export const adminReviewTip = (token, id, action) => post(`/admin/tips/${id}/${action}`, null, { token });
 export const adminReports = (token, status) =>

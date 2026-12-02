@@ -63,7 +63,7 @@ class AccountController extends Controller
     /**
      * Funds this user started, in every status (including pending approval
      * and hidden), newest first. Totals count confirmed donations only;
-     * pending_donations_count shows how many still wait for an admin.
+     * pending_donations_count shows how many still wait for the owner to confirm.
      */
     public function funds(Request $request): JsonResponse
     {

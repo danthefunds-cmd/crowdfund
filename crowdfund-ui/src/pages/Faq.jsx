@@ -14,11 +14,11 @@ const GROUPS = [
       },
       {
         q: 'Why do I need to enter a transaction ID?',
-        a: 'Your mobile-money service sends you a confirmation message with a transaction ID. We use it to check that the payment really happened before it counts toward the fund.',
+        a: 'Your mobile-money service sends you a confirmation message with a transaction ID. The organizer uses it to find your payment in their wallet before it counts toward the fund.',
       },
       {
         q: 'When will my donation show on the fund?',
-        a: "Your donation stays pending until our team has checked it. After that it is added to the fund's total.",
+        a: "Your donation stays pending until the organizer sees the money in their wallet and confirms it. Then it is added to the fund's total. If you were logged in, you can follow it in My donations.",
       },
       {
         q: 'Can I give without showing my name?',

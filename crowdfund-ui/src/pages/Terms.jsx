@@ -45,8 +45,8 @@ export default function Terms() {
             wrong, contact the organizer and your mobile-money service.
           </li>
           <li>
-            Enter the real transaction ID from your confirmation message. We check payments before they count toward a
-            fund's total, and we may reject any we can't confirm.
+            Enter the real transaction ID from your confirmation message. Each ID can be used once. The organizer (or our
+            team) confirms a payment before it counts toward a fund's total, and may reject any they can't find.
           </li>
           <li>Tips are optional, are paid separately to Crowdfund, and are not part of your donation.</li>
         </ul>
