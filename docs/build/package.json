@@ -1,9 +1,10 @@
 {
   "name": "crowdfund-docs-build",
   "private": true,
-  "description": "Builds the project report (.docx) and presentation (.pptx) from the repository's docs, diagrams and test results.",
+  "description": "Builds the project report (.docx) and presentation (.pptx) from the repository's docs, diagrams and test results: npm install, then npm run report and npm run deck.",
   "scripts": {
-    "report": "node report.js ../.."
+    "report": "node report.js ../..",
+    "deck": "node deck.js ../.."
   },
   "dependencies": {
     "docx": "9.16.2",
