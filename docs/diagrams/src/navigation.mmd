@@ -20,6 +20,9 @@ flowchart TB
     home --> info
     browse --> fund
     fund -- "Donate now" --> donate
+    modempay["Modem Pay checkout<br/>(external, test mode)"]
+    donate -- "Pay online" --> modempay
+    modempay -- "back: #/fund/:id?payment=done|cancelled" --> fund
     fund -- "Report (not logged in)" --> login
     login -- "next" --> fund
     start -- "must log in first" --> login

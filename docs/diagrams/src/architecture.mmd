@@ -1,32 +1,33 @@
 %% System architecture: one address serves both the React site and the Laravel API.
 flowchart TB
     subgraph CLIENT["Donor / owner / admin device"]
+        walletapp["Wave / AfriMoney / QMoney app<br/>Money moves wallet to wallet, outside the system.<br/>Crowdfund has no API connection to the wallets:<br/>the owner checks the payment and confirms it."]
         browser["Web browser<br/>React 19 single-page app<br/>(hash routes, fetch + JSON,<br/>Sanctum bearer token in localStorage)"]
-        walletapp["Wave / AfriMoney / QMoney app<br/>(donor sends money to the owner)"]
     end
 
     tunnel["Cloudflare quick tunnel (optional)<br/>https://…trycloudflare.com"]
 
-    subgraph SERVER["Server: php artisan serve (server.php router)"]
-        static["Static files<br/>public/app (built React site: index.html, JS, CSS, WebP)<br/>/storage/funds (fund photos)<br/>cache headers + gzip + ETag"]
-        subgraph LARAVEL["Laravel 13 API (/api/*)"]
+    subgraph SERVER["Server"]
+        static["Static files (server.php router)<br/>public/app: built React site<br/>/storage/funds: fund photos<br/>cache headers + gzip + ETag"]
+        subgraph LARAVEL["Laravel 13 API: /api/*"]
             mw["Middleware<br/>auth:sanctum · EnsureNotSuspended · EnsureAdmin<br/>throttle · CompressResponse (gzip)"]
-            ctrl["Controllers<br/>Campaign · Donation · IncomingDonation · Account<br/>Auth · Report · Stats · PaymentMethod · Admin\\*"]
-            domain["Models + rules<br/>User · Campaign · Donation · DonationStatusChange<br/>Tip · Report · UserPaymentNumber<br/>PaymentMethods · GambianPhone · WebpImage"]
+            ctrl["Controllers<br/>Campaign · Donation · IncomingDonation · Account<br/>Auth · Report · Stats · PaymentMethod · Admin\\*<br/>OnlineDonation · ModemPayWebhook"]
+            domain["Models + rules<br/>User · Campaign · Donation · DonationStatusChange<br/>Tip · Report · UserPaymentNumber · PaymentWebhookEvent<br/>PaymentMethods · ModemPay · GambianPhone · WebpImage"]
         end
         disk["Disks<br/>public: fund photos (WebP 1200/600 px)<br/>private: payment screenshots"]
+        db[("MySQL 'crowdfund'<br/>users · campaigns · donations<br/>donation_status_changes · tips · reports<br/>user_payment_numbers · payment_webhook_events<br/>personal_access_tokens …")]
     end
 
-    db[("MySQL 'crowdfund'<br/>users · campaigns · donations<br/>donation_status_changes · tips<br/>reports · user_payment_numbers<br/>personal_access_tokens …")]
+    modempay["Modem Pay, outside service<br/>(optional, test mode)<br/>api.modempay.com/v1 + hosted checkout"]
 
-    browser -- "HTTPS GET / , /app/assets/*" --> tunnel
-    browser -- "HTTPS /api/* (JSON, Bearer token)" --> tunnel
+    browser -- "HTTPS: site files (/ and /app/assets/…)<br/>and API calls (/api/…, JSON, Bearer token)" --> tunnel
     tunnel --> static
     tunnel --> mw
     mw --> ctrl --> domain
     domain -- "Eloquent / PDO (SQL)" --> db
     domain --> disk
-    walletnote["Money moves wallet to wallet, outside the system.<br/>Crowdfund has no API connection to the wallets:<br/>the owner checks the payment and confirms it."]
-    walletapp -.- walletnote
+    domain -- "create payment intent (secret key)" --> modempay
+    browser -. "donor pays on Modem Pay's page" .-> modempay
+    modempay -- "signed webhook POST /api/webhooks/modempay" --> tunnel
 
     dev["Development only:<br/>Vite dev server :5173 proxies /api and /storage to :8000"] -.-> mw

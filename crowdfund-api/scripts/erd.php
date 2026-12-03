@@ -1,0 +1,140 @@
+<?php
+
+/*
+ * Writes docs/diagrams/src/erd.mmd and erd-framework.mmd from the real MySQL
+ * schema (information_schema, read only), so the ERD matches the migrations.
+ *
+ *   cd crowdfund-api
+ *   php artisan test                                  # leaves crowdfund_test fully migrated
+ *   DB_DATABASE=crowdfund_test php scripts/erd.php
+ *   cd ../docs/diagrams && node render.mjs erd erd-framework
+ *
+ * It stops if a table or foreign key appears that this file doesn't describe.
+ */
+
+require __DIR__.'/../vendor/autoload.php';
+$app = require __DIR__.'/../bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+use Illuminate\Support\Facades\DB;
+
+// Application tables, in drawing order, and Laravel's own support tables.
+$appTables = ['users', 'user_payment_numbers', 'campaigns', 'donations', 'donation_status_changes', 'tips', 'reports', 'payment_webhook_events', 'personal_access_tokens'];
+$frameworkTables = ['password_reset_tokens', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs'];
+
+// One label per foreign key ("table.column" => verb shown on the line).
+$fkLabels = [
+    'user_payment_numbers.user_id' => 'has',
+    'campaigns.user_id' => 'owns',
+    'donations.campaign_id' => 'receives',
+    'donations.user_id' => 'gives',
+    'donations.reviewed_by' => 'reviews',
+    'donation_status_changes.donation_id' => 'history',
+    'donation_status_changes.user_id' => 'changed by',
+    'tips.donation_id' => 'tip',
+    'reports.fund_id' => 'reported in',
+    'reports.user_id' => 'files',
+    'payment_webhook_events.donation_id' => 'webhook events',
+];
+
+$db = DB::connection();
+$schema = $db->getDatabaseName();
+
+$tables = array_map(fn ($r) => $r->TABLE_NAME, $db->select(
+    "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> 'migrations'", [$schema]));
+$unknown = array_diff($tables, $appTables, $frameworkTables);
+$missing = array_diff([...$appTables, ...$frameworkTables], $tables);
+if ($unknown || $missing) {
+    fwrite(STDERR, 'Tables not described in scripts/erd.php: '.implode(', ', $unknown).'; missing from the database: '.implode(', ', $missing).PHP_EOL);
+    exit(1);
+}
+
+$columns = [];
+foreach ($db->select('SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, COLUMN_KEY
+    FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION', [$schema]) as $c) {
+    $columns[$c->TABLE_NAME][] = $c;
+}
+
+$fks = [];
+foreach ($db->select('SELECT k.TABLE_NAME, k.COLUMN_NAME, k.REFERENCED_TABLE_NAME, k.REFERENCED_COLUMN_NAME, r.DELETE_RULE
+    FROM information_schema.KEY_COLUMN_USAGE k
+    JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME = k.CONSTRAINT_NAME
+    WHERE k.TABLE_SCHEMA = ? AND k.REFERENCED_TABLE_NAME IS NOT NULL ORDER BY k.TABLE_NAME, k.ORDINAL_POSITION', [$schema]) as $f) {
+    $fks[$f->TABLE_NAME][$f->COLUMN_NAME] = $f;
+}
+
+// Unique indexes (not the primary key), as column lists.
+$uniques = [];
+foreach ($db->select("SELECT TABLE_NAME, INDEX_NAME, COLUMN_NAME FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = ? AND NON_UNIQUE = 0 AND INDEX_NAME <> 'PRIMARY' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX", [$schema]) as $u) {
+    $uniques[$u->TABLE_NAME][$u->INDEX_NAME][] = $u->COLUMN_NAME;
+}
+
+$primary = [];
+foreach ($db->select("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = ? AND INDEX_NAME = 'PRIMARY'", [$schema]) as $p) {
+    $primary[$p->TABLE_NAME][] = $p->COLUMN_NAME;
+}
+
+$entity = function (string $table) use ($columns, $fks, $uniques, $primary): string {
+    $lines = ["    {$table} {"];
+    foreach ($columns[$table] as $c) {
+        $keys = [];
+        $notes = [$c->COLUMN_TYPE, $c->IS_NULLABLE === 'YES' ? 'NULL' : 'NOT NULL'];
+        if ($c->COLUMN_DEFAULT !== null) {
+            $notes[] = 'default '.$c->COLUMN_DEFAULT;
+        }
+        if (in_array($c->COLUMN_NAME, $primary[$table] ?? [], true)) {
+            $keys[] = 'PK';
+        }
+        if ($fk = $fks[$table][$c->COLUMN_NAME] ?? null) {
+            $keys[] = 'FK';
+            $notes[] = "-> {$fk->REFERENCED_TABLE_NAME}.{$fk->REFERENCED_COLUMN_NAME} on delete ".strtolower($fk->DELETE_RULE);
+        }
+        foreach ($uniques[$table] ?? [] as $cols) {
+            if (in_array($c->COLUMN_NAME, $cols, true)) {
+                $keys[] = 'UK';
+                $notes[] = count($cols) === 1 ? 'unique' : 'unique('.implode(',', $cols).')';
+            }
+        }
+        $keyText = $keys ? ' '.implode(',', array_unique($keys)) : '';
+        $lines[] = "        {$c->DATA_TYPE} {$c->COLUMN_NAME}{$keyText} \"".str_replace('"', "'", implode(' ', $notes)).'"';
+    }
+    $lines[] = '    }';
+
+    return implode("\n", $lines);
+};
+
+$header = "%% Generated by crowdfund-api/scripts/erd.php from information_schema of the migrated MySQL database.\n"
+    ."%% Column notes give the exact MySQL type, nullability, default, foreign key and unique rules.\n";
+
+// Relationship lines: one per foreign key, in table order.
+$rels = [];
+foreach ($appTables as $table) {
+    foreach ($fks[$table] ?? [] as $col => $fk) {
+        $label = $fkLabels["{$table}.{$col}"] ?? null;
+        if ($label === null) {
+            fwrite(STDERR, "Foreign key {$table}.{$col} has no label in scripts/erd.php.".PHP_EOL);
+            exit(1);
+        }
+        $nullable = collect($columns[$table])->firstWhere('COLUMN_NAME', $col)->IS_NULLABLE === 'YES';
+        // Parent side: exactly one (||) when required, zero or one (|o) when nullable.
+        $rels[] = "    {$fk->REFERENCED_TABLE_NAME} ".($nullable ? '|o' : '||')."--o{ {$table} : \"{$label} ({$col})\"";
+    }
+}
+foreach ($fkLabels as $key => $_) {
+    [$t, $c] = explode('.', $key);
+    if (! isset($fks[$t][$c])) {
+        fwrite(STDERR, "scripts/erd.php describes {$key}, but the database has no such foreign key.".PHP_EOL);
+        exit(1);
+    }
+}
+// Sanctum tokens point at users polymorphically, without a foreign key.
+$rels[] = '    users ||..o{ personal_access_tokens : "API tokens (tokenable, no FK)"';
+
+$out = __DIR__.'/../../docs/diagrams/src/';
+file_put_contents($out.'erd.mmd', $header."erDiagram\n".implode("\n", $rels)."\n".implode("\n", array_map($entity, $appTables))."\n");
+file_put_contents($out.'erd-framework.mmd', $header."%% Laravel's own support tables (from the 0001_01_01_* migrations). No foreign keys.\nerDiagram\n"
+    .implode("\n", array_map($entity, $frameworkTables))."\n");
+
+echo "Wrote erd.mmd (".count($appTables).' tables, '.(count($rels) - 1).' foreign keys) and erd-framework.mmd ('.count($frameworkTables)." tables) from database {$schema}.\n";

@@ -53,6 +53,8 @@ classDiagram
         +datetime? paid_at
         +string? screenshot_path
         +string? transaction_id
+        +string? online_reference
+        +string? online_intent
         +DonationStatus status
         +datetime? reviewed_at
         +campaign() BelongsTo
@@ -87,6 +89,24 @@ classDiagram
         +REASONS$
         +fund() BelongsTo
         +user() BelongsTo
+    }
+    class PaymentWebhookEvent {
+        +int id
+        +string provider
+        +string event_key
+        +string event
+        +string outcome
+        +datetime created_at
+        +donation() BelongsTo
+    }
+    class ModemPay {
+        <<service, test mode only>>
+        +METHOD = modempay$
+        +enabled() bool
+        +webhookConfigured() bool
+        +minAmount() float
+        +createPaymentIntent(Donation, title, returnUrl, cancelUrl) array
+        +signatureIsValid(rawBody, signature) bool
     }
     class DonationStatus {
         <<enumeration>>
@@ -134,6 +154,8 @@ classDiagram
     Donation "1" --> "0..1" Tip : optional tip
     Campaign "1" --> "0..*" Report : reported in
     User "1" --> "0..*" Report : files
+    PaymentWebhookEvent "0..*" --> "0..1" Donation : donation()
+    ModemPay ..> Donation : creates intent for, confirms via webhook
     Donation ..> DonationStatus
     PaymentMethod <|.. ManualTransfer
     ManualTransfer <|-- Wave

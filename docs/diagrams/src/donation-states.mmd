@@ -1,12 +1,16 @@
 %% Donation status (app/Enums/DonationStatus.php). Only Confirmed counts toward totals.
 stateDiagram-v2
     [*] --> Pending : donor submits (logged as donor or guest)
-    Pending --> Confirmed : fund owner or admin confirms
+    Pending --> Confirmed : fund owner or admin confirms (wallet transfer)
     Pending --> Rejected : fund owner or admin rejects (optional reason)
+    Pending --> Confirmed : Modem Pay webhook charge.succeeded, amount matches (system)
+    Pending --> Rejected : Modem Pay payment cancelled or expired (system)
     Confirmed --> [*]
     Rejected --> [*]
     note right of Pending
         Each change is stored in donation_status_changes
         (who, actor, from, to, note, when).
         A donation that is no longer Pending cannot change again.
+        Online (Modem Pay) donations are confirmed only by the
+        signed webhook; a failed charge leaves them Pending.
     end note

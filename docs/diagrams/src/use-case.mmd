@@ -14,6 +14,7 @@ flowchart LR
             UC3([Donate: amount, method,<br/>transaction ID, wallet number,<br/>payment time])
             UC4([Attach a payment screenshot])
             UC5([Register / log in])
+            UC17([Pay online with Modem Pay<br/>test mode only])
         end
         subgraph MEM["Registered users"]
             direction TB
@@ -36,11 +37,13 @@ flowchart LR
 
     admin(["👤 Admin"])
     wallet[["Wave / AfriMoney / QMoney<br/>(external, outside the system)"]]
+    modempay[["Modem Pay<br/>(external payment gateway, test mode)"]]
 
-    guest --- UC1 & UC2 & UC3 & UC5
+    guest --- UC1 & UC2 & UC3 & UC5 & UC17
     UC4 -. "«extend»" .-> UC3
     member --- UC6 & UC7 & UC8 & UC9 & UC10 & UC11
     member -. "«generalises» can do<br/>everything a visitor can" .-> guest
     UC12 & UC13 & UC14 & UC15 & UC16 --- admin
     UC3 -. "donor pays the owner's number" .- wallet
     UC9 -. "owner checks the wallet" .- wallet
+    UC17 -. "checkout page + signed webhook<br/>confirms the donation" .- modempay
