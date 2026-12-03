@@ -1,0 +1,190 @@
+# Crowdfund test results
+
+Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Each row below is one test method; tests that run several cases (data sets) are one row, and the Actual Result says how many cases passed. **Actual Result and Status come from a real run**, read from its JUnit log by `crowdfund-api/scripts/test-table.py`.
+
+| | |
+|---|---|
+| Run | 2026-12-03 16:56 UTC |
+| Command | `php artisan test --log-junit junit.xml` in `crowdfund-api` |
+| Environment | PHP 8.5.4, Laravel 13, MySQL 8.4, Linux |
+| Database | `crowdfund_test` only (forced in `phpunit.xml`; `tests/TestCase.php` refuses any database not ending in `_test`), rebuilt for every run |
+| Outside services | None: Modem Pay is faked and real HTTP calls are blocked; test keys are made up |
+| Result | **93 of 93 test cases passed** (67 test methods, 450 assertions) |
+
+## Summary by area
+
+| Area | Test cases | Passed | Failed |
+|---|---|---|---|
+| Register and log in | 8 | 8 | 0 |
+| Phone numbers | 15 | 15 | 0 |
+| Start a fund | 6 | 6 | 0 |
+| Donate | 10 | 10 | 0 |
+| Duplicate transaction ID | 2 | 2 | 0 |
+| Repeat donations | 1 | 1 | 0 |
+| Owner confirm / reject | 4 | 4 | 0 |
+| Admin actions | 6 | 6 | 0 |
+| Permissions | 19 | 19 | 0 |
+| Modem Pay (test mode) | 14 | 14 | 0 |
+| Speed | 6 | 6 | 0 |
+| Site | 2 | 2 | 0 |
+
+## Test table
+
+### Register and log in
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **AUTH-01**<br>`AuthTest::test_register_creates_an_account_and_returns_a_token` | Register with name, email, password and phone | Account created (201) with a login token; phone stored as "+220 871 234 567"; password stored hashed and never returned; not an admin. | As expected. (11 assertions) | Pass |
+| **AUTH-02**<br>`AuthTest::test_register_validates_its_fields` | Registration validation | Bad email, short password, mismatched confirmation, empty name and an old 7-digit phone are each refused (422); no account created. | As expected. (11 assertions) | Pass |
+| **AUTH-03**<br>`AuthTest::test_register_refuses_a_second_account_with_the_same_email` | Duplicate email | Second registration with the same email refused: "already exists". | As expected. (3 assertions) | Pass |
+| **AUTH-04**<br>`AuthTest::test_register_cannot_make_itself_admin` | Cannot self-register as admin | Sending is_admin=true still creates a normal user. | As expected. (2 assertions) | Pass |
+| **AUTH-05**<br>`AuthTest::test_login_with_the_right_password_returns_a_token_that_works` | Log in | Correct password returns a token; GET /api/auth/me with it returns the same user. | As expected. (4 assertions) | Pass |
+| **AUTH-06**<br>`AuthTest::test_login_with_a_wrong_password_or_unknown_email_fails` | Wrong password / unknown email | Both refused with the same message "Wrong email or password." (does not reveal which accounts exist). | As expected. (5 assertions) | Pass |
+| **AUTH-07**<br>`AuthTest::test_suspended_users_cannot_log_in` | Suspended user logs in | Refused with 403. | As expected. (1 assertions) | Pass |
+| **AUTH-08**<br>`AuthTest::test_logout_revokes_the_token` | Log out | Token deleted. | As expected. (2 assertions) | Pass |
+
+### Phone numbers
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **PHONE-01**<br>`GambianPhoneTest::test_accepted_numbers_are_stored_in_one_format` | Accepted Gambian numbers (6 cases: Africell 87, QCell 83 with +220, Comium 86 with 00220, 220 prefix, Gamcel 7-digit, Gamcel with +220) | Each accepted, stored as "+220 XXX XXXX"/"+220 XXX XXX" and its network recognised. | As expected in all 6 cases. (18 assertions) | Pass |
+| **PHONE-02**<br>`GambianPhoneTest::test_refused_numbers_explain_why` | Refused numbers (6 cases: old 7-digit, old 7-digit with +220, unknown prefix 77, too short, letters, empty) | Each refused with the right message; nothing stored. | As expected in all 6 cases. (12 assertions) | Pass |
+| **PHONE-03**<br>`GambianPhoneTest::test_old_number_message_is_exactly_as_required` | Message for old 7-digit numbers | Exactly "Use the new 9-digit number, e.g. 87 XXX XXXX". | As expected. (1 assertions) | Pass |
+| **PHONE-04**<br>`GambianPhoneTest::test_networks_can_be_limited_per_payment_method` | Network per payment method | AfriMoney accepts only Africell (87); QMoney only QCell (83), with a clear message otherwise. | As expected. (4 assertions) | Pass |
+| **PHONE-05**<br>`FundTest::test_saving_numbers_checks_the_network_for_each_method` | Save Wave / AfriMoney / QMoney numbers on My account | Valid numbers saved in one format; AfriMoney with an 83 number, QMoney with an 87 number and an old 7-digit number refused; Gamcel 7-digit accepted for Wave. | As expected. (12 assertions) | Pass |
+
+### Start a fund
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **FUND-01**<br>`FundTest::test_a_logged_in_owner_with_a_number_can_start_a_fund_that_waits_for_approval` | Start a fund with a photo | Created (201) with status "pending" and D0 raised; photo saved as WebP plus a 600 px card copy; not in the public list until approved. | As expected. (7 assertions) | Pass |
+| **FUND-02**<br>`FundTest::test_starting_a_fund_needs_a_login_and_a_mobile_money_number` | Start a fund without login / without a mobile-money number | Guest gets 401; user with no saved number gets a "payment_numbers" error; no fund created. | As expected. (4 assertions) | Pass |
+| **FUND-03**<br>`FundTest::test_fund_fields_are_validated` | Fund form validation | Empty title, unknown category, goal 0, empty story and a PDF as photo are each refused; no fund created. | As expected. (11 assertions) | Pass |
+| **FUND-04**<br>`FundTest::test_a_pending_fund_is_visible_only_to_its_owner_and_admins` | Visibility of a fund waiting for approval | Owner and admin can open it; another user gets 404. | As expected. (4 assertions) | Pass |
+| **FUND-05**<br>`FundTest::test_donations_are_refused_while_a_fund_is_not_public` | Donate to an unapproved fund | Refused with 404. | As expected. (1 assertions) | Pass |
+| **FUND-06**<br>`FundTest::test_my_funds_lists_every_status_with_confirmed_totals` | My funds list | Lists all the owner's funds, including pending ones, with the pending-donation count. | As expected. (6 assertions) | Pass |
+
+### Donate
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **DON-01**<br>`DonationVerificationTest::test_a_valid_donation_is_stored_pending_with_all_details` | Record a donation | Created (201) as "pending" with amount, method, transaction ID, sender number, owner's number and payment time stored. | As expected. (8 assertions) | Pass |
+| **DON-02**<br>`DonationVerificationTest::test_each_required_field_is_checked` | Missing fields (5 cases: transaction ID, amount, method, sender wallet number, payment time) | Each missing field refused (422); no donation stored. | As expected in all 5 cases. (20 assertions) | Pass |
+| **DON-03**<br>`DonationVerificationTest::test_blank_values_and_bad_values_are_refused` | Bad values | Blank transaction ID, amount 0, a method the owner has no number for, an old 7-digit sender, wrong network for AfriMoney, a future time, a time 40 days ago and an invalid date are each refused. | As expected. (17 assertions) | Pass |
+| **DON-04**<br>`DonationVerificationTest::test_a_screenshot_is_compressed_and_stored_privately` | Optional payment screenshot | Stored on the private disk as WebP, 1080 px wide, at most 150 KB; nothing on the public disk. | As expected. (7 assertions) | Pass |
+| **DON-05**<br>`DonationVerificationTest::test_screenshots_must_be_small_images` | Screenshot limits | PDF, a fake image and a 3 MB image are refused ("2 MB"); no donation or file stored. | As expected. (8 assertions) | Pass |
+| **DON-06**<br>`DonationVerificationTest::test_only_the_owner_an_admin_and_the_donor_can_open_a_screenshot` | Who can see a screenshot | Owner, admin and the donor get the image; any other user gets 404. | As expected. (7 assertions) | Pass |
+
+### Duplicate transaction ID
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **DUP-01**<br>`DonationVerificationTest::test_a_transaction_id_can_only_be_used_once_across_all_donations` | Reuse a transaction ID | Refused on the same fund, another fund, another method and with different spacing/case ("t12 ab" = "T12AB"): "This transaction ID has already been used." Only one donation stored. | As expected. (15 assertions) | Pass |
+| **DUP-02**<br>`DonationVerificationTest::test_the_database_itself_refuses_a_duplicate_transaction_id` | Database unique index | A second row with the same transaction ID is refused by MySQL itself, even with another method. | As expected. (1 assertions) | Pass |
+
+### Repeat donations
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **REP-01**<br>`DonationVerificationTest::test_one_user_may_give_to_the_same_fund_many_times_with_different_ids` | One user donates three times to the same fund | All three accepted (different transaction IDs) and shown in that user's My donations; another user sees none of them. | As expected. (9 assertions) | Pass |
+
+### Owner confirm / reject
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **OWN-01**<br>`DonationVerificationTest::test_the_fund_owner_can_confirm_and_reject` | Owner confirms one donation and rejects another | Statuses become "confirmed" and "rejected"; reviewer recorded; changing an already-reviewed donation gives 409. | As expected. (9 assertions) | Pass |
+| **OWN-02**<br>`DonationVerificationTest::test_the_waiting_list_shows_only_pending_donations_to_my_own_funds` | "Donations waiting for you" list | Shows only pending donations to the owner's own funds, with sender number and pending count. | As expected. (8 assertions) | Pass |
+| **OWN-03**<br>`DonationVerificationTest::test_only_confirmed_donations_count_toward_totals` | Totals | With one confirmed (D100), one rejected and one pending donation, the fund and site totals show D100 and 1 donation. | As expected. (9 assertions) | Pass |
+| **OWN-04**<br>`DonationVerificationTest::test_every_status_change_is_logged_with_who_when_and_from_to` | Status change log | Two log rows: (none -> pending, by the donor) and (pending -> rejected, by the owner, with note and time); shown in the owner's history. | As expected. (11 assertions) | Pass |
+
+### Admin actions
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **ADM-01**<br>`AdminTest::test_admin_login_only_works_for_admins` | Admin login | Admin gets a token; a normal user gets "Wrong email or password." | As expected. (5 assertions) | Pass |
+| **ADM-02**<br>`AdminTest::test_admin_approves_hides_and_shows_a_fund` | Approve, hide and show a fund | Approve -> active and listed publicly; hide -> hidden and removed from the list; show -> active again. | As expected. (10 assertions) | Pass |
+| **ADM-03**<br>`AdminTest::test_admin_suspends_a_user_who_is_then_locked_out` | Suspend and unsuspend a user | User's tokens deleted and their old token gets 401; unsuspend works. | As expected. (6 assertions) | Pass |
+| **ADM-04**<br>`AdminTest::test_admin_cannot_suspend_themselves_or_another_admin` | Suspend self / another admin | Both refused (422). | As expected. (2 assertions) | Pass |
+| **ADM-05**<br>`AdminTest::test_reports_can_hide_a_fund_or_be_dismissed` | Fund reports | User reports a fund once (second report refused); admin sees 1 open report, hides the fund, cannot handle the report twice (409), and can unhide the fund. | As expected. (9 assertions) | Pass |
+| **ADM-06**<br>`AdminTest::test_overview_counts` | Admin dashboard counts | Shows 1 pending fund and 2 users. | As expected. (3 assertions) | Pass |
+
+### Permissions
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **PERM-01**<br>`DonationVerificationTest::test_nobody_else_can_confirm_through_the_owner_route` | Donor, another owner or an admin uses the owner's confirm route | All get 403; donation stays pending. | As expected. (5 assertions) | Pass |
+| **PERM-02**<br>`DonationVerificationTest::test_guests_and_suspended_owners_cannot_confirm` | Guest or suspended owner confirms | Guest 401, suspended owner 403; donation stays pending. | As expected. (4 assertions) | Pass |
+| **PERM-03**<br>`DonationVerificationTest::test_admins_confirm_through_the_admin_route_and_owners_cannot_use_it` | Admin confirm route | Owner gets 403 on the admin route; admin confirms (200). | As expected. (4 assertions) | Pass |
+| **PERM-04**<br>`PermissionsTest::test_guests_must_log_in` | Guest opens member pages (8 routes: account, my funds, my donations, waiting donations, profile, numbers, start fund, me) | Every route answers 401. | As expected in all 8 cases. (8 assertions) | Pass |
+| **PERM-05**<br>`PermissionsTest::test_admin_pages_need_an_admin` | Admin pages (6 routes: overview, users, funds, donations, tips, reports) | Guest 401, normal user 403, admin 200 on every route. | As expected in all 6 cases. (18 assertions) | Pass |
+| **PERM-06**<br>`PermissionsTest::test_suspended_users_are_blocked_even_with_a_valid_token` | Suspended user with a valid token | Refused with 403. | As expected. (1 assertions) | Pass |
+| **PERM-07**<br>`PermissionsTest::test_public_pages_need_no_login` | Public pages | Fund list, payment methods and stats open without login (200). | As expected. (3 assertions) | Pass |
+
+### Modem Pay (test mode)
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **MP-01**<br>`ModemPayTest::test_pay_online_creates_a_pending_donation_and_returns_the_checkout_link` | Pay online | Pending donation created; Modem Pay called with the secret key, amount, GMD and our metadata; checkout link returned; nothing counted yet. | As expected. (11 assertions) | Pass |
+| **MP-02**<br>`ModemPayTest::test_online_payment_is_off_without_a_test_key_and_live_keys_are_refused` | No key or a live key | Online option hidden and the endpoint answers 404; Modem Pay never called. | As expected. (8 assertions) | Pass |
+| **MP-03**<br>`ModemPayTest::test_online_amount_must_be_at_least_the_modem_pay_minimum` | Minimum amount | D5 and a missing amount refused ("at least D10"). | As expected. (7 assertions) | Pass |
+| **MP-04**<br>`ModemPayTest::test_if_modem_pay_fails_no_donation_is_left_behind` | Modem Pay refuses the payment | 502; no donation left. | As expected. (2 assertions) | Pass |
+| **MP-05**<br>`ModemPayTest::test_a_checkout_link_outside_modem_pay_is_refused` | Checkout link not on modempay.com | 502; donor is not sent there; no donation left. | As expected. (2 assertions) | Pass |
+| **MP-06**<br>`ModemPayTest::test_a_webhook_with_a_bad_signature_changes_nothing` | Webhook with a bad signature | Wrong secret, empty, non-hex and a changed body all get 400; donation stays pending; nothing recorded. | As expected. (8 assertions) | Pass |
+| **MP-07**<br>`ModemPayTest::test_the_webhook_refuses_everything_until_its_secret_is_set` | Webhook before the secret is set | 503; donation stays pending. | As expected. (3 assertions) | Pass |
+| **MP-08**<br>`ModemPayTest::test_a_successful_charge_confirms_the_donation` | Successful charge | Donation confirmed by "system" with Modem Pay's reference as transaction ID; counted in the total; logged. | As expected. (13 assertions) | Pass |
+| **MP-09**<br>`ModemPayTest::test_a_duplicate_webhook_is_handled_only_once` | Same webhook delivered three times | First confirms; the next two answer "duplicate"; one event row, two history lines, D450 counted once. | As expected. (10 assertions) | Pass |
+| **MP-10**<br>`ModemPayTest::test_a_failed_payment_does_not_confirm_and_an_expired_one_is_rejected` | Failed, then expired payment | Failed charge leaves it pending; expiry rejects it; a late success cannot revive it; nothing counted. | As expected. (12 assertions) | Pass |
+| **MP-11**<br>`ModemPayTest::test_a_wrong_amount_live_payment_or_unknown_reference_never_confirms` | Wrong amount, wrong currency, live-mode event, guessed reference | None of them confirms; donation stays pending. | As expected. (7 assertions) | Pass |
+| **MP-12**<br>`ModemPayTest::test_the_webhook_never_touches_manual_wallet_donations` | Webhook naming a wallet donation | Ignored; wallet donation stays pending for the owner. | As expected. (4 assertions) | Pass |
+| **MP-13**<br>`ModemPayTest::test_owners_confirm_wallet_transfers_but_not_online_payments` | Owner flow kept | Owner's waiting list shows only the wallet donation; confirming the online one gives 409; the wallet one can be confirmed. | As expected. (9 assertions) | Pass |
+| **MP-14**<br>`ModemPayTest::test_returning_from_checkout_only_redirects_and_changes_nothing` | Return from checkout | Redirects to the fund page (done/cancelled); unknown result 404; status unchanged. | As expected. (7 assertions) | Pass |
+
+### Speed
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **SPD-01**<br>`WebpImageTest::test_large_photo_is_scaled_to_the_width_and_fits_the_budget` | Fund photo compression | Large photo becomes WebP at the set width and within the size budget. | As expected. (8 assertions) | Pass |
+| **SPD-02**<br>`WebpImageTest::test_small_photo_is_not_enlarged` | Small photo | Kept at its own width (400 px). | As expected. (1 assertions) | Pass |
+| **SPD-03**<br>`WebpImageTest::test_something_that_is_not_an_image_is_rejected` | Not an image | Refused. | As expected. (1 assertions) | Pass |
+| **SPD-04**<br>`WebpImageTest::test_card_path_sits_next_to_the_full_photo` | Card image name | "funds/abc.webp" -> "funds/abc-600.webp"; none for old JPGs or no photo. | As expected. (3 assertions) | Pass |
+| **SPD-05**<br>`CompressResponseTest::test_large_json_is_gzipped_when_the_browser_accepts_it` | Gzip of large responses | Gzipped with "Vary: Accept-Encoding"; unzips to the same data. | As expected. (4 assertions) | Pass |
+| **SPD-06**<br>`CompressResponseTest::test_not_gzipped_without_accept_encoding_or_when_small` | No gzip when not wanted | Not gzipped without Accept-Encoding or for small responses. | As expected. (2 assertions) | Pass |
+
+### Site
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **SITE-01**<br>`ExampleTest::test_the_application_returns_a_successful_response` | Home page | GET / answers 200. | As expected. (1 assertions) | Pass |
+| **SITE-02**<br>`ExampleTest::test_that_true_is_true` | Test runner works (Laravel's sample unit test) | Passes. | As expected. (1 assertions) | Pass |
+
+## Problems found, fixes and retests
+
+Real failures met while building and testing, in the order they happened.
+
+| # | Found by | Problem (actual result) | Cause | Fix | Retest |
+|---|---|---|---|---|---|
+| D1 | `WebpImageTest` (speed work) | The photo-compression test failed: the converted photo came out 452 px wide instead of the expected width. | Test data: the test used random noise, which can't be compressed, so the code correctly shrank the picture to stay under 97 KB. Real photos compress far better. | The test now draws a photo-like image (stripes and shapes) and checks colours relative to the image size. The code was not changed. | Passed. |
+| D2 | Browser check of the Job 2 pages | Donation status labels showed as "Waiting For Confirmation" (every word capitalised). | A shared CSS rule (`text-transform: capitalize`) applied to the new status labels. | Added `.my-donation .status { text-transform: none }`. | Re-checked in headless Chromium: "Waiting for confirmation". |
+| D3 | First run of the feature tests | All database tests stopped with "Access denied for user 'crowdfund'@'localhost' to database 'crowdfund_test'". | The separate test database did not exist yet. | Added `scripts/setup-test-db.sh` and ran it (sudo part run by the owner of the machine). | 79 of 79 passed. |
+| D4 | `ModemPayTest::test_a_successful_charge_confirms_the_donation` | Expected the last history entry to be by "system", got "donor". | Test bug: the history relation is already sorted oldest first, so `latest('id')->first()` returned the first entry. | Test changed to take the last entry. | 93 of 93 passed. |
+| D5 | Recording the examples for `docs/API.md` | The admin user page showed the payment method of an online donation as "—" instead of "Modem Pay". | `Admin/UserController` looked labels up only among the wallet methods. | Uses the shared `DonationView::methodLabel()`; an assertion was added to `ModemPayTest`. | All tests passed (commit d91020c). |
+| D6 | Test run on 2026-12-03 | 71 database tests stopped again with "Access denied for user 'crowdfund'@'localhost' to database 'crowdfund_test'"; the 22 tests without a database passed. | `.env` was switched from the MySQL `root` user back to `crowdfund`, which had no rights on `crowdfund_test`. A first grant made in MySQL Workbench did not reach the `crowdfund`@`localhost` account the app uses (`SHOW GRANTS` from the app's connection showed only the `crowdfund` database). | Access granted to `crowdfund`@`localhost` on `crowdfund_test` only, in MySQL Workbench. `scripts/setup-test-db.sh` was changed to just check this access (no root, sudo or password), printing the SQL an admin must run if it is missing. | `setup-test-db.sh` printed OK; the full run above passed. |
+
+## What these tests do not cover
+
+- The React pages are not covered by automated tests. They were checked by hand and with headless Chromium scripts during development (`npm run lint` and `npm run build` pass).
+- Payments themselves: wallet transfers happen outside the site, and the owner confirms them by hand because Wave, AfriMoney and QMoney offer no public way to verify a transaction ID.
+- Modem Pay is tested against a fake of its API that follows its documentation, not against Modem Pay's real test servers.
+
+## Screenshots to add
+
+
+- [INSERT SCREENSHOT: terminal showing `php artisan test` with every test passing]
+- [INSERT SCREENSHOT: register form showing the error "Use the new 9-digit number, e.g. 87 XXX XXXX"]
+- [INSERT SCREENSHOT: donate form showing "This transaction ID has already been used."]
+- [INSERT SCREENSHOT: My donations with two donations to the same fund (pending and confirmed)]
+- [INSERT SCREENSHOT: My funds, "Donations waiting for you" with Confirm and Reject]
+- [INSERT SCREENSHOT: a donation's History showing who changed the status and when]
+- [INSERT SCREENSHOT: admin Funds page approving a fund]
+- [INSERT SCREENSHOT: admin Users page suspending a user]
+- [INSERT SCREENSHOT: a normal user opening #/admin and being refused]
