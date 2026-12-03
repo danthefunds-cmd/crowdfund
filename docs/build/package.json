@@ -1,0 +1,12 @@
+{
+  "name": "crowdfund-docs-build",
+  "private": true,
+  "description": "Builds the project report (.docx) and presentation (.pptx) from the repository's docs, diagrams and test results.",
+  "scripts": {
+    "report": "node report.js ../.."
+  },
+  "dependencies": {
+    "docx": "9.16.2",
+    "pptxgenjs": "3.12.0"
+  }
+}
