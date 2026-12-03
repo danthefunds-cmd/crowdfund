@@ -137,9 +137,18 @@ The tests use their own MySQL database, `crowdfund_test`, and wipe it on every r
 `crowdfund` database is never used: `phpunit.xml` forces `crowdfund_test`, and `tests/TestCase.php`
 stops if the database name doesn't end in `_test`.
 
+Once, a MySQL admin (e.g. root in MySQL Workbench) creates the database and lets the app's user use it:
+
+```sql
+CREATE DATABASE IF NOT EXISTS `crowdfund_test` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON `crowdfund_test`.* TO 'crowdfund'@'localhost';
+```
+
+Then (no root or sudo needed):
+
 ```bash
 cd crowdfund-api
-bash scripts/setup-test-db.sh     # once: creates crowdfund_test with the DB_ login in .env
+bash scripts/setup-test-db.sh     # checks that DB_USERNAME can use crowdfund_test
 php artisan test
 ```
 
