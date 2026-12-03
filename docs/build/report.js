@@ -279,6 +279,24 @@ C.push(...table(['Req.', 'Acceptance criterion', 'Test IDs'], [
   ['FR-13', 'A bad signature gives 400 and changes nothing; a duplicate webhook is handled once; a failed payment stays pending; a wrong amount, live-mode event or guessed reference never confirms; without a test key the option is off.', 'MP-01 to MP-14'],
   ['NFR-03', 'A large photo becomes WebP at the set width within the size budget; large responses are gzipped when the browser accepts it.', 'SPD-01 to SPD-06'],
 ], [900, 6026, 2100], 'Acceptance criteria and the tests that check them'));
+C.push(H2('3.5 Data requirements'));
+C.push(...table(['Data', 'Rules'], [
+  ['Users', 'Name (max 255), unique email, hashed password, optional phone stored as "+220 XXX XXXX", admin flag, suspension time.'],
+  ['Wallet numbers', 'At most one per method (Wave, AfriMoney, QMoney) per user, stored in one format and on the right network.'],
+  ['Funds', 'Title, category (one of 8), organiser name, story (max 5000), goal in Dalasi (decimal 12,2), optional WebP photo, approval and hidden times.'],
+  ['Donations', 'Amount in Dalasi (decimal 12,2), method, owner\'s number, sender number, payment time (UTC), transaction ID (max 100, no spaces, upper case, unique), optional private screenshot, status (pending, confirmed, rejected), reviewer and review time.'],
+  ['Status history', 'One row per change: who, actor (donor, owner, admin, system), old status, new status, note, time. Never edited.'],
+  ['Tips, reports, webhook events', 'Tip amount, method and unique transaction ID; report reason and note; Modem Pay event key (unique) and outcome.'],
+  ['Retention', 'Funds are hidden, not deleted, so their donations and history are kept. If a user row is ever deleted, their donations and history stay (the database sets the link to empty).'],
+], [2200, 6826], 'Data requirements'));
+C.push(H2('3.6 System requirements'));
+C.push(...bullets([
+  '**Server:** PHP 8.3 or newer (8.5 used) with pdo_mysql, gd with WebP, exif, mbstring, openssl, fileinfo, zlib, curl, xml, bcmath and intl; Composer 2; MySQL 8 (8.4 used).',
+  '**Building the website:** Node.js 22 or newer (26 used) and npm.',
+  '**Users:** any recent web browser on a phone or computer; works on slow mobile data.',
+  '**Optional:** cloudflared for a public https address; Modem Pay test keys for online payment.',
+  '**Testing:** a second MySQL database, `crowdfund_test`, that the app\'s MySQL user may use.',
+]));
 
 // ---- 4 Design (portrait part)
 C.push(H1('4. System design'));
@@ -447,6 +465,17 @@ D.push(P('Fund photos and slideshow images are WebP; the slideshow loads only th
 D.push(shot('home page on a phone'));
 D.push(shot('browse page with search and category filter'));
 
+D.push(H2('6.7 How the website meets the frontend requirements'));
+D.push(...table(['Requirement', 'Where it is in the React code'], [
+  ['Reusable components, props and state', '`components/` holds 20 reusable components, e.g. `FundCard`, `ProgressBar`, `MethodCard`, `PhoneField`, `Sheet`, `DonationDetails`; pages keep their data in React state (`useState`, `useEffect`).'],
+  ['Forms and input handling', 'Register and log in, My account (profile and wallet numbers), Start a fund (with photo), the two-step Donate sheet (with screenshot), Report a fund, admin actions.'],
+  ['Data from the Laravel API', 'All data comes from the API through `src/api.js` (`fetch`, JSON, bearer token); nothing is hard-coded.'],
+  ['Displaying records', 'Fund list and fund pages, My funds, Donations waiting for you, My donations with history, the admin lists of users, funds, donations, tips and reports.'],
+  ['Creating, updating and deleting records', 'Create: accounts, funds, donations, reports. Update: profile, wallet numbers, donation status (confirm or reject), fund status (approve, hide, show), user suspension. Delete: a saved wallet number is removed by clearing it. Funds are hidden rather than deleted so that donation history is kept.'],
+  ['Navigation, validation feedback, errors', 'Navbar and footer, hash routes with return to the previous page after login, field-level messages (e.g. the 9-digit phone message), API errors shown in alerts.'],
+  ['Search and filtering', 'Browse funds: word search and category filter; owner and admin lists filtered by status.'],
+], [2600, 6426], 'Frontend requirements and where they are met'));
+
 // ---- 7 Testing
 D.push(H1('7. Testing'));
 D.push(H2('7.1 Approach'));
@@ -536,7 +565,15 @@ R.push(...table(['Document', 'Contents'], [
   ['docs/TESTING.md', 'Test table from a real run, failures met and how they were fixed'],
   ['docs/diagrams/', 'All diagrams and wireframes as PNG with their sources'],
   ['docs/Crowdfund_Presentation.pptx', 'Presentation slides'],
+  ['docs/build/', 'Scripts that build this report and the slides from the repository'],
 ], [3000, 6026], 'Project documents'));
+
+R.push(H1('Appendix C. API endpoints'));
+R.push(P('A summary of every endpoint. `docs/API.md` gives the parameters and real example requests and responses for each one.'));
+const apiMd = fs.readFileSync(path.join(ROOT, 'docs/API.md'), 'utf8');
+const apiRows = [...apiMd.matchAll(/^\| `([A-Z]+)` \| \[`([^`]+)`\]\([^)]*\) \| (.+?) \| (.+?) \|$/gm)].map((m) => [m[1], m[2], m[3], m[4]]);
+if (apiRows.length < 40) throw new Error(`Only ${apiRows.length} endpoints parsed from API.md`);
+R.push(...table(['Method', 'URL', 'Purpose', 'Who'], apiRows, [900, 3300, 3000, 1826], 'API endpoints', { size: 16 }));
 
 R.splice(appendixIndex, 0, ...numbered(screenshots, 'shots'));
 
