@@ -19,3 +19,9 @@ design/
 
 # Built site (npm run build in crowdfund-ui writes here)
 crowdfund-api/public/app/
+
+# Assignment brief and other reference material (not part of the project)
+docs/reference/
+
+# LibreOffice lock files (created while a document is open)
+.~lock.*
