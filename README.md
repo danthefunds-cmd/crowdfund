@@ -13,10 +13,14 @@ by the owner (or an admin). Crowdfund never holds the money.
 |---|---|
 | `crowdfund-api/` | Laravel 13 API (PHP), MySQL, Sanctum bearer tokens |
 | `crowdfund-ui/` | React 19 single-page site built with Vite |
-| `docs/` | Project documents, API reference, diagrams |
+| `docs/` | Project documents: API reference, test results, diagrams |
 | `setup-db.sh` | Creates the MySQL database and user |
 
-Full endpoint list: [`docs/API.md`](docs/API.md). Diagrams: [`docs/diagrams/`](docs/diagrams/).
+| Document | What it is |
+|---|---|
+| [`docs/API.md`](docs/API.md) | Every endpoint: method, URL, purpose, who may use it, real example requests and responses |
+| [`docs/TESTING.md`](docs/TESTING.md) | Test table from a real run (expected and actual result per test), failures met and how they were fixed |
+| [`docs/diagrams/`](docs/diagrams/) | Use case, class, ERD, architecture, navigation, sequence and state diagrams, low-fidelity wireframes |
 
 ## Features
 
@@ -32,6 +36,8 @@ Full endpoint list: [`docs/API.md`](docs/API.md). Diagrams: [`docs/diagrams/`](d
 - Every donation status change is logged (who, when, old and new status).
 - Report a fund. Admin area: overview, users (suspend), funds (approve / hide / show),
   donations, optional tips, reports.
+- Optional **Pay online with Modem Pay**, test mode only: confirmed automatically by Modem Pay's signed webhook
+  ([details below](#modem-pay-optional-test-mode-only)).
 - Photos are resized on the server to small WebP files; the site is gzipped and cached for slow connections.
 
 ## Requirements
@@ -42,6 +48,8 @@ Full endpoint list: [`docs/API.md`](docs/API.md). Diagrams: [`docs/diagrams/`](d
 | Composer | 2.x | |
 | MySQL | 8.4 | |
 | Node.js | 26 (22 LTS or newer) | npm 11 |
+| Python | 3.x | only to rebuild `docs/TESTING.md` |
+| Chromium or Chrome | any recent | only to redraw the diagrams |
 
 On Ubuntu, `php -m` lists the installed PHP extensions.
 
@@ -53,6 +61,17 @@ bash setup-db.sh
 
 It asks for a new password for the MySQL user `crowdfund` (hidden), then runs `sudo mysql` to
 create the `crowdfund` database and that user. Use the same password in `.env` below.
+
+Without sudo, run the same SQL as a MySQL admin (e.g. root in MySQL Workbench), with your own password:
+
+```sql
+CREATE DATABASE IF NOT EXISTS crowdfund CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'crowdfund'@'localhost' IDENTIFIED BY 'choose-a-password';
+GRANT ALL PRIVILEGES ON crowdfund.* TO 'crowdfund'@'localhost';
+```
+
+Grant to `'crowdfund'@'localhost'` exactly: the app connects from this machine, and MySQL uses that
+account even if a `'crowdfund'@'%'` account also exists.
 
 ## 2. Set up the API
 
@@ -71,6 +90,7 @@ Edit `crowdfund-api/.env`:
 | `DB_PASSWORD` | the password you chose in step 1 |
 | `APP_ENV` / `APP_DEBUG` | `local` / `true` on your computer; `production` / `false` when others can reach it |
 | `PLATFORM_WAVE`, `PLATFORM_AFRIMONEY`, `PLATFORM_QMONEY` | optional: the platform's own numbers for tips. Leave empty to turn tips off |
+| `MODEMPAY_SECRET_KEY`, `MODEMPAY_PUBLIC_KEY`, `MODEMPAY_WEBHOOK_SECRET` | optional, test keys only: see [Modem Pay](#modem-pay-optional-test-mode-only). Leave empty to turn online payment off |
 
 Never commit `.env` (it is in `.gitignore`).
 
@@ -150,6 +170,13 @@ Then (no root or sudo needed):
 cd crowdfund-api
 bash scripts/setup-test-db.sh     # checks that DB_USERNAME can use crowdfund_test
 php artisan test
+```
+
+The results table in [`docs/TESTING.md`](docs/TESTING.md) is built from a real run:
+
+```bash
+php artisan test --log-junit /tmp/junit.xml
+python3 scripts/test-table.py /tmp/junit.xml ../docs/TESTING.md
 ```
 
 Website checks:
