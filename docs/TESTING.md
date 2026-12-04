@@ -4,7 +4,7 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 
 | | |
 |---|---|
-| Run | 2026-12-04 21:17 UTC |
+| Run | 2026-12-04 23:10 UTC |
 | Command | `php artisan test --log-junit junit.xml` in `crowdfund-api` |
 | Environment | PHP 8.5.4, Laravel 13, MySQL 8.4, Linux |
 | Database | `crowdfund_test` only (forced in `phpunit.xml`; `tests/TestCase.php` refuses any database not ending in `_test`), rebuilt for every run |
@@ -59,7 +59,7 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 | Test Case | Functionality | Expected Result | Actual Result | Status |
 |---|---|---|---|---|
 | **FUND-01**<br>`FundTest::test_a_logged_in_owner_with_a_number_can_start_a_fund_that_waits_for_approval` | Start a fund with a photo | Created (201) with status "pending" and D0 raised; photo saved as WebP plus a 600 px card copy; not in the public list until approved. | As expected. (7 assertions) | Pass |
-| **FUND-02**<br>`FundTest::test_starting_a_fund_needs_a_login_and_a_mobile_money_number` | Start a fund without login / without a mobile-money number | Guest gets 401; user with no saved number gets a "payment_numbers" error; no fund created. | As expected. (4 assertions) | Pass |
+| **FUND-02**<br>`FundTest::test_starting_a_fund_needs_a_login_and_a_mobile_money_number` | Start a fund without login / without a payout number | Guest gets 401; a user with no saved payout number is refused with "Add a payout number…"; no fund created. | As expected. (4 assertions) | Pass |
 | **FUND-03**<br>`FundTest::test_fund_fields_are_validated` | Fund form validation | Empty title, unknown category, goal 0, empty story and a PDF as photo are each refused; no fund created. | As expected. (11 assertions) | Pass |
 | **FUND-04**<br>`FundTest::test_a_pending_fund_is_visible_only_to_its_owner_and_admins` | Visibility of a fund waiting for approval | Owner and admin can open it; another user gets 404. | As expected. (4 assertions) | Pass |
 | **FUND-05**<br>`FundTest::test_donations_are_refused_while_a_fund_is_not_public` | Donate to an unapproved fund | Refused with 404. | As expected. (1 assertions) | Pass |
@@ -125,8 +125,8 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 
 | Test Case | Functionality | Expected Result | Actual Result | Status |
 |---|---|---|---|---|
-| **MP-01**<br>`ModemPayTest::test_pay_online_creates_a_pending_donation_and_returns_the_checkout_link` | Pay online | Pending donation created; Modem Pay called with the secret key, amount, GMD and our metadata; checkout link returned; nothing counted yet. | As expected. (11 assertions) | Pass |
-| **MP-02**<br>`ModemPayTest::test_funds_whose_owner_has_no_wallet_number_still_take_online_donations` | Fund whose owner has no wallet number | The fund offers online payment, and an online donation is created with a checkout link and no number shown. | As expected. (5 assertions) | Pass |
+| **MP-01**<br>`ModemPayTest::test_pay_online_creates_a_pending_donation_and_returns_the_checkout_link` | Pay with mobile money (Modem Pay) | Pending donation created; Modem Pay called with the secret key, amount, GMD and our metadata; checkout link returned; nothing counted yet. | As expected. (11 assertions) | Pass |
+| **MP-02**<br>`ModemPayTest::test_funds_whose_owner_has_no_wallet_number_still_take_online_donations` | Fund whose owner has no payout number | The fund offers online payment, and an online donation is created with a checkout link and no number shown. | As expected. (5 assertions) | Pass |
 | **MP-03**<br>`ModemPayTest::test_online_payment_is_off_without_a_test_key_and_live_keys_are_refused` | No key or a live key | Online option hidden and the endpoint answers 404; Modem Pay never called. | As expected. (8 assertions) | Pass |
 | **MP-04**<br>`ModemPayTest::test_online_amount_must_be_at_least_the_modem_pay_minimum` | Minimum amount | D5 and a missing amount refused ("at least D10"). | As expected. (7 assertions) | Pass |
 | **MP-05**<br>`ModemPayTest::test_if_modem_pay_fails_no_donation_is_left_behind` | Modem Pay refuses the payment | 502; no donation left. | As expected. (2 assertions) | Pass |
@@ -174,52 +174,68 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 
 ## Browser check (desktop and phone)
 
-A real browser (headless Chromium) driven by `crowdfund-ui/scripts/browser-check.mjs` against a copy of the app on the test database, at desktop (1280×900) and phone (390×844, touch) sizes. The online steps make real Modem Pay **test-mode** payment intents and check the redirect to Modem Pay's checkout. Run: 2026-12-04 21:12 UTC. **Result: 42 of 42 checks passed.**
+A real browser (headless Chromium) driven by `crowdfund-ui/scripts/browser-check.mjs` against a copy of the app on the test database, at desktop (1280×900) and phone (390×844, touch) sizes. The online steps make real Modem Pay **test-mode** payment intents and check the redirect to Modem Pay's checkout. Run: 2026-12-04 23:06 UTC. **Result: 58 of 58 checks passed.**
 
 | Test Case | Functionality | Expected Result | Actual Result | Status |
 |---|---|---|---|---|
-| **UI-01** | Desktop | fund without wallet numbers shows "Pay with" with Pay online only | As expected. | Pass |
-| **UI-02** | Desktop | fund page: no sideways scroll | As expected. | Pass |
-| **UI-03** | Desktop | sheet: Pay online is first and selected by default | As expected. | Pass |
-| **UI-04** | Desktop | sheet: button reads "Pay D100 online" | As expected. | Pass |
-| **UI-05** | Desktop | sheet: no wallet number shown to the donor | As expected. | Pass |
+| **UI-01** | Desktop | fund (no payout number): one "Pay with mobile money" button, no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-02** | Desktop | fund page: hint says the wallet is chosen on Modem Pay's page | As expected. | Pass |
+| **UI-03** | Desktop | fund page: no sideways scroll | As expected. | Pass |
+| **UI-04** | Desktop | sheet: no separate wallet choices; button reads "Pay D100 with mobile money" | As expected. | Pass |
+| **UI-05** | Desktop | sheet: no number shown to the donor | As expected. | Pass |
 | **UI-06** | Desktop | sheet: no sideways scroll | As expected. | Pass |
-| **UI-07** | Desktop | sheet: tapping Pay redirects to Modem Pay checkout | As expected. | Pass |
-| **UI-08** | Desktop | fund with Wave: Pay online first, Wave second | As expected. | Pass |
-| **UI-09** | Desktop | home card: fund without wallet numbers can take donations (Pay enabled) | As expected. | Pass |
-| **UI-10** | Desktop | home card: Pay online is first and the default | As expected. | Pass |
-| **UI-11** | Desktop | home card: button reads "Pay D250", no number shown | As expected. | Pass |
-| **UI-12** | Desktop | home page: no sideways scroll | As expected. | Pass |
-| **UI-13** | Desktop | home card: tapping Pay redirects to Modem Pay checkout | As expected. | Pass |
-| **UI-14** | Desktop | home card: Wave still works and shows the owner's number | As expected. | Pass |
-| **UI-15** | Desktop | home card -> sheet: Wave preselected, Pay online still listed first | As expected. | Pass |
-| **UI-16** | Desktop | home card: Wave opens the transfer step with the owner's number | As expected. | Pass |
-| **UI-17** | Desktop | admin: payout recorded, paid out up D200 and balance down D200 | As expected. | Pass |
-| **UI-18** | Desktop | admin: page says payouts are simulated and real ones need a business account and identity checks | As expected. | Pass |
-| **UI-19** | Desktop | admin payouts: no sideways scroll | As expected. | Pass |
-| **UI-20** | Desktop | owner: My funds shows collected online, paid out and balance | As expected. | Pass |
-| **UI-21** | Desktop | my funds: no sideways scroll | As expected. | Pass |
-| **UI-22** | Phone | fund without wallet numbers shows "Pay with" with Pay online only | As expected. | Pass |
-| **UI-23** | Phone | fund page: no sideways scroll | As expected. | Pass |
-| **UI-24** | Phone | sheet: Pay online is first and selected by default | As expected. | Pass |
-| **UI-25** | Phone | sheet: button reads "Pay D100 online" | As expected. | Pass |
-| **UI-26** | Phone | sheet: no wallet number shown to the donor | As expected. | Pass |
-| **UI-27** | Phone | sheet: no sideways scroll | As expected. | Pass |
-| **UI-28** | Phone | sheet: tapping Pay redirects to Modem Pay checkout | As expected. | Pass |
-| **UI-29** | Phone | fund with Wave: Pay online first, Wave second | As expected. | Pass |
-| **UI-30** | Phone | home card: fund without wallet numbers can take donations (Pay enabled) | As expected. | Pass |
-| **UI-31** | Phone | home card: Pay online is first and the default | As expected. | Pass |
-| **UI-32** | Phone | home card: button reads "Pay D250", no number shown | As expected. | Pass |
-| **UI-33** | Phone | home page: no sideways scroll | As expected. | Pass |
-| **UI-34** | Phone | home card: tapping Pay redirects to Modem Pay checkout | As expected. | Pass |
-| **UI-35** | Phone | home card: Wave still works and shows the owner's number | As expected. | Pass |
-| **UI-36** | Phone | home card -> sheet: Wave preselected, Pay online still listed first | As expected. | Pass |
-| **UI-37** | Phone | home card: Wave opens the transfer step with the owner's number | As expected. | Pass |
-| **UI-38** | Phone | admin: payout recorded, paid out up D200 and balance down D200 | As expected. | Pass |
-| **UI-39** | Phone | admin: page says payouts are simulated and real ones need a business account and identity checks | As expected. | Pass |
-| **UI-40** | Phone | admin payouts: no sideways scroll | As expected. | Pass |
-| **UI-41** | Phone | owner: My funds shows collected online, paid out and balance | As expected. | Pass |
-| **UI-42** | Phone | my funds: no sideways scroll | As expected. | Pass |
+| **UI-07** | Desktop | sheet: tapping Pay redirects to Modem Pay's checkout (wallet chosen there) | As expected. | Pass |
+| **UI-08** | Desktop | fund (with payout number): "Other ways to pay" link present and closed by default | As expected. | Pass |
+| **UI-09** | Desktop | fund: opened "Other ways to pay" offers the owner's Wave number as a backup | As expected. | Pass |
+| **UI-10** | Desktop | backup: sheet opens with "Other ways to pay" open and Wave selected | As expected. | Pass |
+| **UI-11** | Desktop | backup: owner-confirms flow still shows the owner's number and asks for the transaction ID | As expected. | Pass |
+| **UI-12** | Desktop | home card (no payout number): takes donations, one "Pay D250 with mobile money" button, no wallet choices | As expected. | Pass |
+| **UI-13** | Desktop | home page: no sideways scroll | As expected. | Pass |
+| **UI-14** | Desktop | home card: tapping Pay redirects to Modem Pay's checkout | As expected. | Pass |
+| **UI-15** | Desktop | home card (with payout number): "Other ways to pay" closed, no visible wallet choices | As expected. | Pass |
+| **UI-16** | Desktop | home card backup: Wave shows the owner's number, button "Continue with Wave" | As expected. | Pass |
+| **UI-17** | Desktop | page /#/: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-18** | Desktop | page /#/browse: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-19** | Desktop | page /#/fund/1: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-20** | Desktop | page /#/fund/2: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-21** | Desktop | page /#/how-it-works: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-22** | Desktop | page /#/faq: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-23** | Desktop | page /#/about: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-24** | Desktop | page /#/terms: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-25** | Desktop | admin: simulated payout recorded; page says real payouts need a business account and identity checks | As expected. | Pass |
+| **UI-26** | Desktop | admin payouts: no sideways scroll | As expected. | Pass |
+| **UI-27** | Desktop | owner: My funds shows collected online, paid out and balance | As expected. | Pass |
+| **UI-28** | Desktop | My account: section is called "My payout numbers" | As expected. | Pass |
+| **UI-29** | Desktop | my account: no sideways scroll | As expected. | Pass |
+| **UI-30** | Phone | fund (no payout number): one "Pay with mobile money" button, no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-31** | Phone | fund page: hint says the wallet is chosen on Modem Pay's page | As expected. | Pass |
+| **UI-32** | Phone | fund page: no sideways scroll | As expected. | Pass |
+| **UI-33** | Phone | sheet: no separate wallet choices; button reads "Pay D100 with mobile money" | As expected. | Pass |
+| **UI-34** | Phone | sheet: no number shown to the donor | As expected. | Pass |
+| **UI-35** | Phone | sheet: no sideways scroll | As expected. | Pass |
+| **UI-36** | Phone | sheet: tapping Pay redirects to Modem Pay's checkout (wallet chosen there) | As expected. | Pass |
+| **UI-37** | Phone | fund (with payout number): "Other ways to pay" link present and closed by default | As expected. | Pass |
+| **UI-38** | Phone | fund: opened "Other ways to pay" offers the owner's Wave number as a backup | As expected. | Pass |
+| **UI-39** | Phone | backup: sheet opens with "Other ways to pay" open and Wave selected | As expected. | Pass |
+| **UI-40** | Phone | backup: owner-confirms flow still shows the owner's number and asks for the transaction ID | As expected. | Pass |
+| **UI-41** | Phone | home card (no payout number): takes donations, one "Pay D250 with mobile money" button, no wallet choices | As expected. | Pass |
+| **UI-42** | Phone | home page: no sideways scroll | As expected. | Pass |
+| **UI-43** | Phone | home card: tapping Pay redirects to Modem Pay's checkout | As expected. | Pass |
+| **UI-44** | Phone | home card (with payout number): "Other ways to pay" closed, no visible wallet choices | As expected. | Pass |
+| **UI-45** | Phone | home card backup: Wave shows the owner's number, button "Continue with Wave" | As expected. | Pass |
+| **UI-46** | Phone | page /#/: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-47** | Phone | page /#/browse: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-48** | Phone | page /#/fund/1: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-49** | Phone | page /#/fund/2: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-50** | Phone | page /#/how-it-works: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-51** | Phone | page /#/faq: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-52** | Phone | page /#/about: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-53** | Phone | page /#/terms: no separate Wave/AfriMoney/QMoney choices | As expected. | Pass |
+| **UI-54** | Phone | admin: simulated payout recorded; page says real payouts need a business account and identity checks | As expected. | Pass |
+| **UI-55** | Phone | admin payouts: no sideways scroll | As expected. | Pass |
+| **UI-56** | Phone | owner: My funds shows collected online, paid out and balance | As expected. | Pass |
+| **UI-57** | Phone | My account: section is called "My payout numbers" | As expected. | Pass |
+| **UI-58** | Phone | my account: no sideways scroll | As expected. | Pass |
 
 ## Problems found, fixes and retests
 

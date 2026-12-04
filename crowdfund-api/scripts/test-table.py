@@ -39,7 +39,7 @@ CASES = OrderedDict([
     (('FundTest', 'test_saving_numbers_checks_the_network_for_each_method'), ('Phone numbers', 'Save Wave / AfriMoney / QMoney numbers on My account', 'Valid numbers saved in one format; AfriMoney with an 83 number, QMoney with an 87 number and an old 7-digit number refused; Gamcel 7-digit accepted for Wave.')),
     # ---- Funds
     (('FundTest', 'test_a_logged_in_owner_with_a_number_can_start_a_fund_that_waits_for_approval'), ('Start a fund', 'Start a fund with a photo', 'Created (201) with status "pending" and D0 raised; photo saved as WebP plus a 600 px card copy; not in the public list until approved.')),
-    (('FundTest', 'test_starting_a_fund_needs_a_login_and_a_mobile_money_number'), ('Start a fund', 'Start a fund without login / without a mobile-money number', 'Guest gets 401; user with no saved number gets a "payment_numbers" error; no fund created.')),
+    (('FundTest', 'test_starting_a_fund_needs_a_login_and_a_mobile_money_number'), ('Start a fund', 'Start a fund without login / without a payout number', 'Guest gets 401; a user with no saved payout number is refused with "Add a payout number…"; no fund created.')),
     (('FundTest', 'test_fund_fields_are_validated'), ('Start a fund', 'Fund form validation', 'Empty title, unknown category, goal 0, empty story and a PDF as photo are each refused; no fund created.')),
     (('FundTest', 'test_a_pending_fund_is_visible_only_to_its_owner_and_admins'), ('Start a fund', 'Visibility of a fund waiting for approval', 'Owner and admin can open it; another user gets 404.')),
     (('FundTest', 'test_donations_are_refused_while_a_fund_is_not_public'), ('Start a fund', 'Donate to an unapproved fund', 'Refused with 404.')),
@@ -76,8 +76,8 @@ CASES = OrderedDict([
     (('PermissionsTest', 'test_suspended_users_are_blocked_even_with_a_valid_token'), ('Permissions', 'Suspended user with a valid token', 'Refused with 403.')),
     (('PermissionsTest', 'test_public_pages_need_no_login'), ('Permissions', 'Public pages', 'Fund list, payment methods and stats open without login (200).')),
     # ---- Modem Pay (optional, test mode)
-    (('ModemPayTest', 'test_pay_online_creates_a_pending_donation_and_returns_the_checkout_link'), ('Modem Pay (test mode)', 'Pay online', 'Pending donation created; Modem Pay called with the secret key, amount, GMD and our metadata; checkout link returned; nothing counted yet.')),
-    (('ModemPayTest', 'test_funds_whose_owner_has_no_wallet_number_still_take_online_donations'), ('Modem Pay (test mode)', 'Fund whose owner has no wallet number', 'The fund offers online payment, and an online donation is created with a checkout link and no number shown.')),
+    (('ModemPayTest', 'test_pay_online_creates_a_pending_donation_and_returns_the_checkout_link'), ('Modem Pay (test mode)', 'Pay with mobile money (Modem Pay)', 'Pending donation created; Modem Pay called with the secret key, amount, GMD and our metadata; checkout link returned; nothing counted yet.')),
+    (('ModemPayTest', 'test_funds_whose_owner_has_no_wallet_number_still_take_online_donations'), ('Modem Pay (test mode)', 'Fund whose owner has no payout number', 'The fund offers online payment, and an online donation is created with a checkout link and no number shown.')),
     (('ModemPayTest', 'test_online_payment_is_off_without_a_test_key_and_live_keys_are_refused'), ('Modem Pay (test mode)', 'No key or a live key', 'Online option hidden and the endpoint answers 404; Modem Pay never called.')),
     (('ModemPayTest', 'test_online_amount_must_be_at_least_the_modem_pay_minimum'), ('Modem Pay (test mode)', 'Minimum amount', 'D5 and a missing amount refused ("at least D10").')),
     (('ModemPayTest', 'test_if_modem_pay_fails_no_donation_is_left_behind'), ('Modem Pay (test mode)', 'Modem Pay refuses the payment', '502; no donation left.')),
