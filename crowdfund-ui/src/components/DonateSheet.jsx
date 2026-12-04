@@ -69,33 +69,13 @@ function PayBlock({ step, title, method, number, accountName, label, value, onCh
   );
 }
 
-/** The "Pay online" step: no transfer to make, Modem Pay's own page takes the payment. */
-function OnlinePay({ amount, online, saving }) {
-  return (
-    <section className="pay-box stack">
-      <p className="pay-box-title">
-        Pay <strong>{formatMoney(amount)}</strong> online with Modem Pay
-      </p>
-      <p className="muted">
-        You'll go to Modem Pay's secure page to pay, then come back here. Your donation is confirmed automatically
-        once Modem Pay tells us the payment succeeded; nobody needs to check a wallet.
-      </p>
-      {online.test_mode && (
-        <p className="alert alert-warning">
-          <strong>Test mode.</strong> No real money is taken. Use Modem Pay's test details to try it.
-        </p>
-      )}
-      {saving && <p className="muted small">Opening Modem Pay…</p>}
-    </section>
-  );
-}
-
 export default function DonateSheet({ campaign, methods: walletMethods, online = null, onClose, initialMethod = '', initialAmount = '' }) {
-  const methods = online ? [...walletMethods, { ...online, label: 'Pay online (Modem Pay)' }] : walletMethods;
+  // Online payment comes first and is the default; paying the owner's own number is the second method.
+  const methods = online ? [{ ...online, label: 'Pay online (Modem Pay)' }, ...walletMethods] : walletMethods;
   const session = useSession();
   const [step, setStep] = useState('details'); // details -> pay -> done
   const [amount, setAmount] = useState(initialAmount ? String(initialAmount) : '');
-  const [methodKey, setMethodKey] = useState(initialMethod);
+  const [methodKey, setMethodKey] = useState(initialMethod || online?.key || '');
   const [tipChoice, setTipChoice] = useState(0); // a number, or 'custom'
   const [customTip, setCustomTip] = useState('');
   const [donorName, setDonorName] = useState('');
@@ -135,6 +115,7 @@ export default function DonateSheet({ campaign, methods: walletMethods, online =
       return setError('A tip must be at least D1, or choose D0.');
     }
     setError('');
+    if (isOnline) return payOnline(); // straight to Modem Pay's page: the donor never sees a wallet number
     setStep('pay');
   }
 
@@ -147,8 +128,7 @@ export default function DonateSheet({ campaign, methods: walletMethods, online =
     setScreenshot(file ?? null);
   }
 
-  async function payOnline(e) {
-    e.preventDefault();
+  async function payOnline() {
     setSaving(true);
     setError('');
     try {
@@ -332,28 +312,28 @@ export default function DonateSheet({ campaign, methods: walletMethods, online =
             />
           </label>
 
+          {isOnline && (
+            <p className="alert alert-info online-note">
+              You'll pay on Modem Pay's secure page and come straight back here. It's confirmed automatically
+              once Modem Pay tells us the payment succeeded.
+              {online.test_mode && (
+                <>
+                  {' '}
+                  <strong>Test mode:</strong> no real money is taken.
+                </>
+              )}
+            </p>
+          )}
+
           {error && <p className="alert alert-error" role="alert">{error}</p>}
 
-          <button type="submit" className="btn btn-primary btn-block btn-lg">
-            Continue
-            {amountNum >= 1 ? ` with ${formatMoney(amountNum)}` : ''}
-            {hasTip ? ` + ${formatMoney(tip)} tip` : ''}
+          <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={saving}>
+            {isOnline
+              ? saving
+                ? 'Opening Modem Pay…'
+                : `Pay${amountNum >= 1 ? ` ${formatMoney(amountNum)}` : ''} online`
+              : `Continue${amountNum >= 1 ? ` with ${formatMoney(amountNum)}` : ''}${hasTip ? ` + ${formatMoney(tip)} tip` : ''}`}
           </button>
-        </form>
-      )}
-
-      {step === 'pay' && isOnline && (
-        <form onSubmit={payOnline} className="stack">
-          <OnlinePay amount={amountNum} online={online} saving={saving} />
-          {error && <p className="alert alert-error" role="alert">{error}</p>}
-          <div className="row">
-            <button type="button" className="btn btn-ghost" onClick={() => setStep('details')} disabled={saving}>
-              Back
-            </button>
-            <button type="submit" className="btn btn-primary grow" disabled={saving}>
-              {saving ? 'Opening Modem Pay…' : 'Continue to Modem Pay'}
-            </button>
-          </div>
         </form>
       )}
 

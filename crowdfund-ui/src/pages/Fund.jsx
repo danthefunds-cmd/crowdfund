@@ -148,10 +148,11 @@ export default function Fund({ id }) {
             </button>
             <ShareButtons fund={fund} />
 
-            <div className="pay-choices" hidden={methods.length === 0}>
+            <div className="pay-choices" hidden={!canDonate}>
               <p className="pay-choices-label">Pay with</p>
               <div className="method-cards">
-                {[...methods, ...(online ? [{ ...online, label: 'Pay online' }] : [])].map((m) => (
+                {/* Online first; the owner's own numbers after it. */}
+                {[...(online ? [{ ...online, label: 'Pay online' }] : []), ...methods].map((m) => (
                   <MethodCard key={m.key} method={m} onClick={() => openDonate(m.key)} />
                 ))}
               </div>

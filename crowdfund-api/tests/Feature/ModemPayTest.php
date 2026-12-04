@@ -150,6 +150,24 @@ class ModemPayTest extends TestCase
         $this->assertSame(0.0, $this->raised());
     }
 
+    public function test_funds_whose_owner_has_no_wallet_number_still_take_online_donations(): void
+    {
+        $owner = User::factory()->create(); // no wallet numbers at all
+        $fund = new Campaign(['title' => 'Clinic roof', 'category' => 'community', 'organizer_name' => 'Musa', 'description' => 'Repairs', 'goal_amount' => 9000]);
+        $fund->owner()->associate($owner);
+        $fund->forceFill(['approved_at' => now()])->save();
+
+        $this->getJson("/api/campaigns/{$fund->id}")
+            ->assertJsonPath('payment_methods', [])
+            ->assertJsonPath('online_payment.key', 'modempay');
+
+        $this->fakeModemPay();
+        $this->postJson("/api/campaigns/{$fund->id}/donations/online", ['amount' => 100])
+            ->assertCreated()
+            ->assertJsonPath('payment_link', self::CHECKOUT)
+            ->assertJsonPath('recipient_number', null); // the donor never sees a number
+    }
+
     public function test_online_payment_is_off_without_a_test_key_and_live_keys_are_refused(): void
     {
         foreach ([null, '', 'sk_live_made_up'] as $key) {

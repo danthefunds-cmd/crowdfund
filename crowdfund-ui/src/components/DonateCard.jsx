@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getCampaign } from '../api';
+import { donateOnline, getCampaign } from '../api';
 import { useSession } from '../auth';
 import { formatMoney } from '../lib';
 import { PAYMENT_LINKS } from '../site';
@@ -11,9 +11,11 @@ const QUICK_AMOUNTS = [100, 250, 500, 1000];
 
 /**
  * "Donate now" card: pick a fund, a payment method and an amount in GMD.
- * It shows the fund owner's own number for the chosen method (from the
- * fund's payment_methods, never a platform number), then opens the usual
- * donate sheet to collect the transaction ID.
+ * - Pay online (Modem Pay) comes first and is the default when the site has it:
+ *   tapping Pay goes straight to Modem Pay's page. The donor never sees a number,
+ *   and funds whose owner has no wallet number can still take donations.
+ * - Paying the owner's own wallet number is the second method: it shows that number
+ *   (never a platform number), then opens the usual donate sheet for the transaction ID.
  */
 export default function DonateCard({ funds, loading }) {
   const session = useSession();
@@ -25,6 +27,7 @@ export default function DonateCard({ funds, loading }) {
   const [amount, setAmount] = useState('');
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   const chosenId = fundId || (funds[0] ? String(funds[0].id) : '');
 
@@ -37,8 +40,9 @@ export default function DonateCard({ funds, loading }) {
         const methods = Array.isArray(f?.payment_methods) ? f.payment_methods : [];
         setDetail({ ...f, payment_methods: methods });
         setDetailError('');
-        // Keep the chosen method if this fund offers it, otherwise pick its first one.
-        setMethod((m) => (methods.some((p) => p.key === m) ? m : (methods[0]?.key ?? '')));
+        // Keep the chosen method if this fund offers it; otherwise online first, then its first wallet.
+        const keys = [...(f?.online_payment ? [f.online_payment.key] : []), ...methods.map((p) => p.key)];
+        setMethod((m) => (keys.includes(m) ? m : (keys[0] ?? '')));
       })
       .catch((err) => !cancelled && setDetailError(err.message));
     return () => {
@@ -48,24 +52,45 @@ export default function DonateCard({ funds, loading }) {
 
   const current = detail && String(detail.id) === chosenId ? detail : null;
   const offered = current?.payment_methods ?? [];
+  const online = current?.online_payment ?? null;
+  const isOnline = Boolean(online) && method === online.key;
   const chosen = offered.find((p) => p.key === method);
+  const canTake = Boolean(online) || offered.length > 0;
   const amountNum = Number(amount);
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     if (!current) return;
-    if (!chosen) return setError('Please choose how you will pay.');
+    if (!isOnline && !chosen) return setError('Please choose how you will pay.');
     if (!(amountNum >= 1)) return setError('Please enter an amount of at least D1.');
+    if (isOnline && amountNum < online.min_amount) {
+      return setError(`Online payments must be at least ${formatMoney(online.min_amount)}.`);
+    }
     setError('');
-    setOpen(true);
+    if (!isOnline) return setOpen(true);
+
+    // Online: straight to Modem Pay's page; it sends the donor back to this fund.
+    setPaying(true);
+    try {
+      const res = await donateOnline(current.id, { amount: amountNum }, session?.token);
+      window.location.assign(res.payment_link);
+    } catch (err) {
+      setError(err.message);
+      setPaying(false);
+    }
   }
+
+  const pickMethod = (key) => {
+    setMethod(key);
+    setError('');
+  };
 
   return (
     <section className="donate-card" aria-labelledby={`${uid}-title`}>
       <h2 id={`${uid}-title`} className="donate-card-title">
         Donate now
       </h2>
-      <p className="donate-card-lead">Choose a fund and give with mobile money. Your gift goes straight to its organizer.</p>
+      <p className="donate-card-lead">Choose a fund and an amount, then pay online, or send mobile money straight to its organizer.</p>
 
       {loading ? (
         <p className="muted">Loading funds…</p>
@@ -95,6 +120,19 @@ export default function DonateCard({ funds, loading }) {
           <fieldset className="donate-card-methods">
             <legend>Pay with</legend>
             <div className="method-pills">
+              {online && (
+                <label className={`method-pill method-pill-online ${isOnline ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name={`${uid}-method`}
+                    value={online.key}
+                    checked={isOnline}
+                    onChange={() => pickMethod(online.key)}
+                  />
+                  <MethodBadge method={online.key} size="sm" />
+                  Pay online
+                </label>
+              )}
               {PAYMENT_LINKS.map((m) => {
                 const available = offered.some((p) => p.key === m.key);
                 return (
@@ -105,10 +143,7 @@ export default function DonateCard({ funds, loading }) {
                       value={m.key}
                       checked={method === m.key}
                       disabled={!available}
-                      onChange={() => {
-                        setMethod(m.key);
-                        setError('');
-                      }}
+                      onChange={() => pickMethod(m.key)}
                     />
                     <MethodBadge method={m.key} size="sm" />
                     {m.label}
@@ -154,14 +189,24 @@ export default function DonateCard({ funds, loading }) {
             </div>
           </fieldset>
 
-          {/* The owner's own number for the chosen method: never a platform number. */}
+          {/* Online: no number at all. Wallet: the owner's own number, never a platform number. */}
           <div className="donate-card-recipient" aria-live="polite">
             {detailError ? (
               <p className="field-error">{detailError}</p>
             ) : !current ? (
               <p className="muted small">Loading…</p>
-            ) : offered.length === 0 ? (
-              <p className="field-warning">This fund can't take donations right now: the organizer hasn't added a number.</p>
+            ) : !canTake ? (
+              <p className="field-warning">This fund can't take donations right now.</p>
+            ) : isOnline ? (
+              <>
+                <span className="donate-card-recipient-label">
+                  Pay {amountNum >= 1 ? formatMoney(amountNum) : 'your gift'} on Modem Pay's secure page
+                </span>
+                <span className="muted small">
+                  You come straight back here afterwards; it's confirmed automatically.
+                  {online.test_mode ? ' Test mode: no real money is taken.' : ''}
+                </span>
+              </>
             ) : chosen ? (
               <>
                 <span className="donate-card-recipient-label">
@@ -184,8 +229,12 @@ export default function DonateCard({ funds, loading }) {
             </p>
           )}
 
-          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={!current || offered.length === 0}>
-            Donate now
+          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={!current || !canTake || paying}>
+            {isOnline
+              ? paying
+                ? 'Opening Modem Pay…'
+                : `Pay${amountNum >= 1 ? ` ${formatMoney(amountNum)}` : ''}`
+              : 'Donate now'}
           </button>
           {current && (
             <a href={`#/fund/${current.id}`} className="donate-card-link">
@@ -201,6 +250,7 @@ export default function DonateCard({ funds, loading }) {
           <DonateSheet
             campaign={current}
             methods={offered}
+            online={online}
             initialMethod={method}
             initialAmount={amountNum}
             onClose={() => setOpen(false)}

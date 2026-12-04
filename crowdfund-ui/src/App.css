@@ -1926,6 +1926,12 @@ select:focus {
   color: var(--green-text);
 }
 
+.alert-info {
+  border: 1px solid var(--green-soft);
+  background: var(--green-softer);
+  color: var(--text-strong);
+}
+
 
 /* =========================================================
    Admin dashboard
