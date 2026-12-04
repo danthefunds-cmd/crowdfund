@@ -37,13 +37,13 @@ const DONOR_STEPS = [
   },
   {
     icon: 'phone',
-    title: 'Send the money',
-    text: "Send it from your phone to the organizer's number shown, then enter the transaction ID, your number and the time you paid. A screenshot is optional.",
+    title: 'Pay',
+    text: "Pay online with Modem Pay: you go to Modem Pay's page and come straight back. Or send mobile money to the organizer's number shown, then enter the transaction ID, your number and the time you paid.",
   },
   {
     icon: 'check',
-    title: 'The organizer confirms it',
-    text: "The organizer checks their wallet and confirms your gift, then it is added to the fund's total.",
+    title: 'It is confirmed',
+    text: "Modem Pay confirms an online payment automatically; for a transfer, the organizer checks their wallet and confirms it. Then it is added to the fund's total.",
   },
 ];
 
@@ -83,10 +83,11 @@ export default function HowItWorks() {
 
       <section className="info-section info-cards">
         <div className="card">
-          <h3>Money goes straight to the organizer</h3>
+          <h3>Two ways to pay</h3>
           <p>
-            We never hold your money. Each donation is sent from the donor's phone directly to the organizer's own Wave,
-            AfriMoney or QMoney number.
+            Online with Modem Pay, recorded for the fund and paid out to the organizer, or by mobile money straight to the
+            organizer's own Wave, AfriMoney or QMoney number. Online payment is in test mode for now: no real money is taken
+            and payouts are simulated.
           </p>
         </div>
         <div className="card">
@@ -99,8 +100,8 @@ export default function HowItWorks() {
         <div className="card">
           <h3>Checked by people</h3>
           <p>
-            Every fund is checked before it goes live, and every donation is confirmed by the organizer before it counts. Anyone can report a
-            fund that looks wrong.
+            Every fund is checked before it goes live, and every donation is confirmed before it counts: by Modem Pay for
+            online payments, by the organizer for transfers. Anyone can report a fund that looks wrong.
           </p>
         </div>
       </section>

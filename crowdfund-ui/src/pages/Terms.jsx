@@ -17,8 +17,9 @@ export default function Terms() {
         <h2>2. What Crowdfund does</h2>
         <p>
           Crowdfund lets people publish fundraising pages and lets supporters give to them with mobile money (Wave,
-          AfriMoney and QMoney). Donations are sent directly from the donor to the organizer's own mobile-money number.
-          Crowdfund does not receive, hold or pass on donations, and is not a bank or a payment service.
+          AfriMoney and QMoney). Supporters can pay online through Modem Pay, or send mobile money directly to the
+          organizer's own number. Online payment is currently in test mode: no real money is taken, and payouts to
+          organizers are only simulated. Crowdfund does not receive or hold mobile-money transfers, and is not a bank.
         </p>
 
         <h2>3. Your account</h2>

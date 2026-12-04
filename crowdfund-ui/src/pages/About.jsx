@@ -7,11 +7,11 @@ const VALUES = [
   },
   {
     title: 'Honest',
-    text: 'Every fund is checked before it goes live, every donation is confirmed by the organizer before it counts, and anyone can report a fund.',
+    text: 'Every fund is checked before it goes live, every donation is confirmed before it counts (by Modem Pay for online payments, by the organizer for transfers), and anyone can report a fund.',
   },
   {
     title: 'Direct',
-    text: "Money goes straight from the donor to the organizer. We don't hold it, and we don't take a cut.",
+    text: "Pay online with Modem Pay, or send mobile money straight to the organizer. We don't take a cut.",
   },
 ];
 
@@ -47,7 +47,10 @@ export default function About() {
         <h2>How we keep it safe</h2>
         <ul>
           <li>New funds are checked by our team before anyone can see them.</li>
-          <li>Donations show as pending until the organizer confirms the money arrived in their wallet.</li>
+          <li>
+            Donations show as pending until they are confirmed: online payments by Modem Pay, mobile-money transfers by
+            the organizer once the money has arrived in their wallet.
+          </li>
           <li>Anyone with an account can report a fund, and we can hide funds and suspend accounts.</li>
         </ul>
         <p>

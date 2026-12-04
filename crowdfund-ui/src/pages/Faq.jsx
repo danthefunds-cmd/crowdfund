@@ -10,15 +10,15 @@ const GROUPS = [
       },
       {
         q: 'Where does my money go?',
-        a: "Straight to the organizer. You send it from your phone to the organizer's own Wave, AfriMoney or QMoney number, which is shown when you donate. Crowdfund never holds your money.",
+        a: "There are two ways to give. Pay online with Modem Pay (the first choice): you pay on Modem Pay's page, the payment is recorded for the fund, and Crowdfund pays it out to the organizer. Online payment is in test mode for now, so no real money is taken and payouts are only simulated. Or send mobile money from your phone straight to the organizer's own Wave, AfriMoney or QMoney number, shown when you choose that option.",
       },
       {
         q: 'Why do I need to enter a transaction ID?',
-        a: 'Your mobile-money service sends you a confirmation message with a transaction ID. The organizer uses it to find your payment in their wallet before it counts toward the fund.',
+        a: 'Only when you send mobile money to the organizer yourself. Your mobile-money service sends you a confirmation message with a transaction ID, and the organizer uses it to find your payment in their wallet before it counts. When you pay online you enter nothing: Modem Pay tells us about the payment.',
       },
       {
         q: 'When will my donation show on the fund?',
-        a: "Your donation stays pending until the organizer sees the money in their wallet and confirms it. Then it is added to the fund's total. If you were logged in, you can follow it in My donations.",
+        a: "An online payment counts as soon as Modem Pay confirms it, usually within a minute. A mobile-money transfer stays pending until the organizer sees the money in their wallet and confirms it. Either way it is then added to the fund's total. If you were logged in, you can follow it in My donations.",
       },
       {
         q: 'Can I give without showing my name?',
@@ -26,7 +26,7 @@ const GROUPS = [
       },
       {
         q: 'Can I get my money back?',
-        a: "Because the money goes straight to the organizer, Crowdfund can't reverse a payment. Contact the organizer first. If you think a fund is a scam, report it and contact your mobile-money service.",
+        a: "Crowdfund can't reverse a mobile-money transfer, because it goes straight to the organizer: contact the organizer first. Online payments are in test mode, so no real money is taken. If you think a fund is a scam, report it and contact your mobile-money service.",
       },
     ],
   },
