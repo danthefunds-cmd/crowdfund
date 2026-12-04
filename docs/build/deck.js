@@ -199,7 +199,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     ['Owner confirms', '"Donations waiting for you" with Confirm / Reject and a full status history'],
     ['Admin area', 'Overview, users, funds, donations, tips and reports'],
     ['Fast on slow links', 'WebP photos, gzip, long caching, pages loaded on demand'],
-    ['Modem Pay (test mode)', 'Signed, idempotent webhook; tested with simulated responses only'],
+    ['Modem Pay (test mode)', 'Signed webhook; one real test payment confirmed on 4 Dec 2026'],
   ];
   f.forEach(([h, t], i) => {
     const x = 0.5 + (i % 3) * 3.05, y = 1.25 + Math.floor(i / 3) * 1.85;
@@ -208,7 +208,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     txt(s, h, { x: x + 0.8, y: y + 0.22, w: 1.95, h: 0.45, fontFace: HEAD, fontSize: 15, bold: true, color: GREEN, valign: 'middle' });
     txt(s, t, { x: x + 0.2, y: y + 0.8, w: 2.5, h: 0.8, fontSize: 13 });
   });
-  s.addNotes('Six highlights. Modem Pay is built for test mode only, and it has been tested only with simulated Modem Pay responses, not against Modem Pay\'s own service; no payment has been made through it yet. Wallet transfers keep the owner-confirms flow.');
+  s.addNotes('Six highlights. Modem Pay is built for test mode only. The automated tests use simulated Modem Pay responses, and on 4 December 2026 it was tested end-to-end once against Modem Pay\'s test service, not live: Modem Pay\'s signed webhook confirmed a D100 test donation. Wallet transfers keep the owner-confirms flow.');
 }
 
 // ---- 8 Verification
@@ -224,7 +224,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     { text: 'The change and its log line are saved in one database transaction', options: { bullet: true, breakLine: true } },
     { text: 'Owners can act only on their own funds; admins through the admin area', options: { bullet: true } },
   ], { x: 6.1, y: 1.5, w: 3.2, h: 3.1, fontSize: 14, paraSpaceAfter: 6 });
-  s.addNotes('Each donation starts Pending. The owner, or an admin, confirms or rejects it. Modem Pay payments are designed to be confirmed by the webhook instead; that path has been tested only with simulated Modem Pay responses. Because the update only matches a Pending row, two people can never both act on the same donation.');
+  s.addNotes('Each donation starts Pending. The owner, or an admin, confirms or rejects it. Modem Pay payments are confirmed by its signed webhook instead; that worked in one end-to-end test against Modem Pay\'s test service, and the automated tests cover it with simulated responses. Because the update only matches a Pending row, two people can never both act on the same donation.');
 }
 
 // ---- 9 Demo screenshots
@@ -245,7 +245,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   txt(s, [
     { text: `${methods} test methods · ${assertions} assertions`, options: { breakLine: true } },
     { text: 'Separate MySQL database crowdfund_test', options: { breakLine: true } },
-    { text: 'Modem Pay: simulated responses only', options: { breakLine: true } },
+    { text: 'Modem Pay: simulated in tests, plus 1 real test-mode payment', options: { breakLine: true } },
     { text: `${defects} real failures found, fixed and retested`, options: { bold: true, color: GREEN } },
   ], { x: 0.5, y: 2.75, w: 3.3, h: 2.1, fontSize: 14, paraSpaceAfter: 6 });
   const shown = areas.filter((a) => a.name !== 'Site');
@@ -256,7 +256,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     catAxisLabelFontSize: 10, catAxisLabelColor: MUTED, catAxisLabelFontFace: '+mn-lt', catAxisOrientation: 'maxMin',
     valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' }, showLegend: false,
   });
-  s.addNotes('Every requirement has an automated test. Tests run on their own database, so real data is never touched. Modem Pay\'s responses are simulated, so the 14 Modem Pay tests check our handling of Modem Pay, not Modem Pay\'s own service. The test table in the report lists expected and actual results, plus the six failures met during the project and how each was fixed.');
+  s.addNotes(`Every requirement has an automated test. Tests run on their own database, so real data is never touched. In the automated tests Modem Pay's responses are simulated, so the 16 Modem Pay tests check our handling of Modem Pay. Separately, one real test-mode payment went through Modem Pay's test service end to end. The test table in the report lists expected and actual results, plus the ${defects} failures met during the project, three of them during that real payment, and how each was fixed.`);
 }
 
 // ---- 11 Limitations
@@ -266,7 +266,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   const l = [
     ['Manual verification', 'Totals are only as honest as the owner who confirms them'],
     ['No wallet API', 'Wave, AfriMoney and QMoney can\'t be checked automatically'],
-    ['Modem Pay: simulated only', 'Not yet tried against Modem Pay itself; live use needs payouts'],
+    ['Modem Pay: test mode only', 'One real test payment; failures and live mode not tried'],
     ['Local hosting', 'Runs on a laptop; the tunnel address changes on restart'],
     ['No notifications', 'Owners aren\'t alerted when a donation is waiting'],
     ['Website tests', 'React pages checked by hand, not by automated tests'],
@@ -284,14 +284,14 @@ const placeholderShot = (slide, x, y, w, h, what) => {
 {
   const s = pres.addSlide({ masterName: 'CLOSING_DARK' });
   s.addText('Future work', { placeholder: 'title' });
-  const fw = ['A real Modem Pay test payment, then live mode with payouts', 'Wallet verification APIs (Wave, AfriMoney, QMoney)', 'SMS / WhatsApp alerts for owners and donors', 'Permanent hosting with HTTPS and backups', 'Owner identity checks for large funds'];
+  const fw = ['Modem Pay live mode with payouts to fund owners', 'Wallet verification APIs (Wave, AfriMoney, QMoney)', 'SMS / WhatsApp alerts for owners and donors', 'Permanent hosting with HTTPS and backups', 'Owner identity checks for large funds'];
   fw.forEach((t, i) => {
     const y = 1.6 + i * 0.6;
     circle(s, 0.6, y, String(i + 1), 0.45);
     txt(s, t, { x: 1.25, y, w: 8, h: 0.45, valign: 'middle', fontSize: 17, color: WHITE });
   });
   txt(s, 'Thank you · Questions?', { x: 0.6, y: 4.75, w: 8.8, h: 0.5, fontFace: HEAD, fontSize: 22, bold: true, color: YELLOW });
-  s.addNotes('Next steps would make verification automatic and try Modem Pay against its own test service before taking it live. Thank you; I am happy to show any part of the code.');
+  s.addNotes('Next steps would make verification automatic and take Modem Pay live, after testing failed and cancelled payments against its test service. Thank you; I am happy to show any part of the code.');
 }
 
 pres.writeFile({ fileName: OUT }).then(() => console.log(`Wrote ${OUT}: 12 slides; ${passed}/${total} tests, ${endpoints} endpoints, ${defects} failures from the docs`));
