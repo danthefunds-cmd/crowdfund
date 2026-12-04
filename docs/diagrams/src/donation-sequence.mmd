@@ -1,4 +1,4 @@
-%% Sequence: a donation from payment to owner confirmation.
+%% Sequence: the backup route ("Other ways to pay"): money sent to the owner's own number, then owner confirmation.
 sequenceDiagram
     autonumber
     actor D as Donor
@@ -7,9 +7,9 @@ sequenceDiagram
     participant API as Laravel API
     participant DB as MySQL
     actor O as Fund owner
-    D->>UI: Open fund, choose amount + method
+    D->>UI: Open fund, "Other ways to pay", choose the owner's number
     UI->>API: GET /api/campaigns/{id}
-    API-->>UI: fund + owner's numbers (payment_methods)
+    API-->>UI: fund + owner's payout numbers (payment_methods)
     D->>W: Send money to the owner's number
     W-->>D: Confirmation SMS with transaction ID
     D->>UI: Enter transaction ID, wallet number, payment time (+ screenshot)

@@ -10,8 +10,8 @@ PNG images used in the project report and presentation, with their sources.
 | `erd-framework.png` | `src/erd-framework.mmd` | Laravel's own support tables (sessions, cache, jobs, …) |
 | `architecture.png` | `src/architecture.mmd` | How the React site, the Laravel API, MySQL and storage connect |
 | `navigation.png` | `src/navigation.mmd` | Hash routes of the React site and how users move between them |
-| `donation-sequence.png` | `src/donation-sequence.mmd` | A wallet donation from payment to owner confirmation |
-| `online-payment-sequence.png` | `src/online-payment-sequence.mmd` | An online donation with Modem Pay (optional, test mode) and its signed webhook |
+| `donation-sequence.png` | `src/donation-sequence.mmd` | The backup route ("Other ways to pay"): money sent to the owner's own number, then owner confirmation |
+| `online-payment-sequence.png` | `src/online-payment-sequence.mmd` | The main route, "Pay with mobile money": Modem Pay (test mode) checkout and its signed webhook |
 | `donation-states.png` | `src/donation-states.mmd` | Donation statuses (Pending, Confirmed, Rejected), by owner, admin or the Modem Pay webhook |
 | `fund-states.png` | `src/fund-states.mmd` | Fund statuses (Pending, Active, Completed, Hidden) |
 | `wireframe-*.png` | `src/wireframes/*.html` | Low-fidelity wireframes of the main screens |

@@ -6,14 +6,14 @@ sequenceDiagram
     participant API as Laravel API
     participant DB as MySQL
     participant MP as Modem Pay
-    D->>UI: Choose amount and "Pay online (Modem Pay)"
+    D->>UI: Choose amount and tap "Pay with mobile money"
     UI->>API: POST /api/campaigns/{id}/donations/online
     API->>DB: insert donation (pending, method modempay, secret reference) + history line
     API->>MP: POST /v1/payments (secret key, amount, GMD, metadata donation_id + reference)
     MP-->>API: payment_link, intent_secret
     API-->>UI: 201 pending + payment_link
     UI->>MP: redirect the donor to the checkout page
-    D->>MP: Pay (test mode: no real money)
+    D->>MP: Choose Wave, AfriMoney or QMoney and pay (test mode, no real money)
     MP-->>D: back to /payments/modempay/done/{id} → #/fund/{id}?payment=done
     MP->>API: POST /api/webhooks/modempay (x-modem-signature)
     API->>API: check HMAC-SHA512 of the raw body (bad: 400, nothing changes)
