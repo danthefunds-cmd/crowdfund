@@ -113,6 +113,49 @@ class ModemPay
         return hash_equals($expected, strtolower(trim($signature)));
     }
 
+    /**
+     * Why a webhook signature didn't match, for the log. Only yes/no answers and
+     * lengths: never the secret, the signature or the body.
+     *
+     * @return array<string, bool|int|string>
+     */
+    public function signatureDiagnosis(string $rawBody, string $signature): array
+    {
+        $secret = (string) ($this->config['webhook_secret'] ?? '');
+        $sig = trim($signature);
+        $bare = str_contains($sig, '=') && ! str_ends_with($sig, '=') ? substr($sig, strpos($sig, '=') + 1) : $sig; // "sha512=..." style
+        $variants = [
+            'hex_sha512' => hash_hmac('sha512', $rawBody, $secret),
+            'base64_sha512' => base64_encode(hash_hmac('sha512', $rawBody, $secret, true)),
+            'hex_sha256' => hash_hmac('sha256', $rawBody, $secret),
+            'base64_sha256' => base64_encode(hash_hmac('sha256', $rawBody, $secret, true)),
+        ];
+        $out = [
+            'header_present' => $sig !== '',
+            'header_length' => strlen($sig),
+            'header_is_hex' => $sig !== '' && ctype_xdigit($sig),
+            'header_has_prefix' => $bare !== $sig,
+            'body_length' => strlen($rawBody),
+        ];
+        foreach ($variants as $name => $expected) {
+            $out["matches_{$name}"] = hash_equals(strtolower($expected), strtolower($bare)) || hash_equals($expected, $bare);
+        }
+
+        // The secret in other forms Modem Pay might use (hex-signature check only).
+        $out['secret_is_hex'] = $secret !== '' && ctype_xdigit($secret);
+        $secrets = [
+            'secret_hex_decoded' => ctype_xdigit($secret) && strlen($secret) % 2 === 0 ? hex2bin($secret) : null,
+            'secret_base64_decoded' => base64_decode($secret, true) ?: null,
+            'secret_without_2_char_prefix' => substr($secret, 2),
+            'secret_trimmed' => trim($secret),
+        ];
+        foreach ($secrets as $name => $alt) {
+            $out["matches_{$name}"] = $alt !== null && $alt !== $secret && hash_equals(hash_hmac('sha512', $rawBody, $alt), strtolower($bare));
+        }
+
+        return $out;
+    }
+
     /** Only send donors to Modem Pay's own https checkout. */
     private static function isCheckoutLink(mixed $url): bool
     {

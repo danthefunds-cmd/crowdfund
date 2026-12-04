@@ -10,6 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * POST /api/webhooks/modempay
@@ -40,6 +41,12 @@ class ModemPayWebhookController extends Controller
 
         $raw = $request->getContent();
         if (! $modemPay->signatureIsValid($raw, (string) $request->header('x-modem-signature'))) {
+            Log::warning('Modem Pay webhook refused: invalid signature', [
+                ...$modemPay->signatureDiagnosis($raw, (string) $request->header('x-modem-signature')),
+                // Header names only (no values), to spot a differently named signature header.
+                'signature_like_headers' => implode(',', array_values(array_filter(array_keys($request->headers->all()), fn ($h) => preg_match('/sign|modem|hmac|webhook/i', $h)))),
+            ]);
+
             return response()->json(['message' => 'Invalid signature.'], 400);
         }
 
@@ -47,6 +54,11 @@ class ModemPayWebhookController extends Controller
         $event = $body['event'] ?? null;
         $payload = $body['payload'] ?? null;
         if (! is_string($event) || ! is_array($payload) || ! is_scalar($payload['id'] ?? null) || (string) $payload['id'] === '') {
+            Log::warning('Modem Pay webhook refused: malformed event', [
+                'top_level_keys' => is_array($body) ? implode(',', array_keys($body)) : gettype($body),
+                'payload_keys' => is_array($payload) ? implode(',', array_keys($payload)) : gettype($payload),
+            ]);
+
             return response()->json(['message' => 'Malformed event.'], 400);
         }
 
