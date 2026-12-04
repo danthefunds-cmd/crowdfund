@@ -104,6 +104,10 @@ export const adminReports = (token, status) =>
   request(`/admin/reports?status=${encodeURIComponent(status)}`, { token });
 export const adminReportAction = (token, id, action) => post(`/admin/reports/${id}/${action}`, null, { token });
 export const adminUnhideFund = (token, fundId) => post(`/admin/campaigns/${fundId}/unhide`, null, { token });
+/** Online money per fund (collected, paid out, balance) and simulated payouts. */
+export const adminPayouts = (token) => request('/admin/payouts', { token });
+export const adminRecordPayout = (token, fundId, amount, note) =>
+  post(`/admin/funds/${fundId}/payouts`, { amount, note: note || null }, { token });
 
 // Admin dashboard
 const qs = (params) => {

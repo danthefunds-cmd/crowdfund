@@ -51,6 +51,12 @@ class Campaign extends Model
         return $this->hasMany(Donation::class);
     }
 
+    /** Online money paid out to the owner (simulated in test mode). */
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(Payout::class);
+    }
+
     public function reports(): HasMany
     {
         return $this->hasMany(Report::class, 'fund_id');

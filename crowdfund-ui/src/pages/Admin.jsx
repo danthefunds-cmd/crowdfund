@@ -3,6 +3,7 @@ import { adminLogin, adminLogout, adminOverview } from '../api';
 import DonationsPage from './admin/DonationsPage';
 import FundsPage from './admin/FundsPage';
 import OverviewPage from './admin/OverviewPage';
+import PayoutsPage from './admin/PayoutsPage';
 import ReportsPage from './admin/ReportsPage';
 import TipsPage from './admin/TipsPage';
 import UserDetailPage from './admin/UserDetailPage';
@@ -17,6 +18,7 @@ const MENU = [
   { key: 'funds', label: 'Funds', href: '#/admin/funds' },
   { key: 'donations', label: 'Donations', href: '#/admin/donations' },
   { key: 'tips', label: 'Tips', href: '#/admin/tips' },
+  { key: 'payouts', label: 'Payouts', href: '#/admin/payouts' },
   { key: 'reports', label: 'Reports', href: '#/admin/reports' },
 ];
 
@@ -139,6 +141,7 @@ function Dashboard({ token, onLogout, path, query }) {
   else if (section === 'funds') page = <FundsPage {...props} initialStatus={statusParam} key={statusParam} />;
   else if (section === 'donations') page = <DonationsPage {...props} initialStatus={statusParam || 'pending'} key={statusParam} />;
   else if (section === 'tips') page = <TipsPage {...props} />;
+  else if (section === 'payouts') page = <PayoutsPage {...props} />;
   else if (section === 'reports') page = <ReportsPage {...props} />;
   else page = <OverviewPage {...props} />;
 

@@ -94,5 +94,9 @@ Route::prefix('admin')->group(function () use ($member) {
         Route::post('reports/{report}/hide-fund', [Admin\ReportController::class, 'hideFund']);
         Route::post('reports/{report}/dismiss', [Admin\ReportController::class, 'dismiss']);
         Route::post('campaigns/{campaign}/unhide', [Admin\ReportController::class, 'unhideFund']);
+
+        // Online money paid out to fund owners (simulated in test mode)
+        Route::get('payouts', [Admin\PayoutController::class, 'index']);
+        Route::post('funds/{campaign}/payouts', [Admin\PayoutController::class, 'store']);
     });
 });

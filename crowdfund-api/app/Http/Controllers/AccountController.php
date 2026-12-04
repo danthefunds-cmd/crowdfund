@@ -8,6 +8,7 @@ use App\Payments\ModemPay;
 use App\Payments\PaymentMethod;
 use App\Payments\PaymentMethods;
 use App\Rules\GambianMobile;
+use App\Support\FundPayouts;
 use App\Support\GambianPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -73,21 +74,25 @@ class AccountController extends Controller
             ->withCount(['donations as pending_donations_count' => fn ($q) => $q->where('status', DonationStatus::Pending)->where('payment_method', '!=', ModemPay::METHOD)])
             ->latest()
             ->latest('id')
-            ->get()
-            ->map(fn (Campaign $c) => [
-                'id' => $c->id,
-                'title' => $c->title,
-                'category' => $c->category,
-                'organizer_name' => $c->organizer_name,
-                'goal_amount' => (float) $c->goal_amount,
-                'raised_amount' => (float) ($c->raised_amount ?? 0),
-                'donations_count' => (int) $c->donations_count,
-                'pending_donations_count' => (int) $c->pending_donations_count,
-                'image_url' => $c->imageUrl(),
-                'card_image_url' => $c->cardImageUrl(),
-                'status' => $c->status(),
-                'created_at' => $c->created_at,
-            ]);
+            ->get();
+        // Online money (Modem Pay) for each fund: collected, paid out to the owner, balance.
+        $online = FundPayouts::forIds($funds->pluck('id')->all());
+
+        $funds = $funds->map(fn (Campaign $c) => [
+            'id' => $c->id,
+            'title' => $c->title,
+            'category' => $c->category,
+            'organizer_name' => $c->organizer_name,
+            'goal_amount' => (float) $c->goal_amount,
+            'raised_amount' => (float) ($c->raised_amount ?? 0),
+            'donations_count' => (int) $c->donations_count,
+            'pending_donations_count' => (int) $c->pending_donations_count,
+            'image_url' => $c->imageUrl(),
+            'card_image_url' => $c->cardImageUrl(),
+            'status' => $c->status(),
+            'created_at' => $c->created_at,
+            'online' => $online[$c->id],
+        ]);
 
         return response()->json($funds);
     }

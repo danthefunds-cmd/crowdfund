@@ -35,6 +35,12 @@ function MyFundRow({ fund }) {
             waiting for you to confirm.
           </p>
         )}
+        {fund.online && (fund.online.collected_online > 0 || fund.online.paid_out > 0) && (
+          <p className="my-fund-online small">
+            Online (Modem Pay): {formatMoney(fund.online.collected_online)} collected ·{' '}
+            {formatMoney(fund.online.paid_out)} paid out to you · <strong>{formatMoney(fund.online.balance)} balance</strong>
+          </p>
+        )}
         {status.note && <p className="muted small">{status.note}</p>}
       </div>
     </a>

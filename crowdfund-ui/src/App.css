@@ -4238,3 +4238,56 @@ a.category-tag:hover {
 .my-donation .status {
   text-transform: none;
 }
+
+/* =========================================================
+   Admin: payouts (online money paid out to fund owners)
+   ========================================================= */
+.payout-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.payout-total {
+  margin: 4px 0 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--green-text);
+}
+
+.payout-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.payout-form .field input[type="number"] {
+  width: 9rem;
+}
+
+.payout-form .grow {
+  flex: 1 1 14rem;
+}
+
+.my-fund-online {
+  margin: 4px 0 0;
+  color: var(--green-text);
+}
+
+@media (max-width: 560px) {
+  .payout-totals {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .payout-form .field input[type="number"] {
+    width: 100%;
+  }
+
+  .payout-form .btn {
+    width: 100%;
+  }
+}
