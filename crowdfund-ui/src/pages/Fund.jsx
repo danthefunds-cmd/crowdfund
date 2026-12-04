@@ -66,7 +66,7 @@ export default function Fund({ id }) {
   const isLive = fund.status === 'active' || fund.status === 'completed';
   // Donors pay the owner's own numbers; with none saved, the fund can't take donations.
   const methods = fund.payment_methods ?? [];
-  // Optional "Pay online with Modem Pay" (test mode), when the site has it set up.
+  // "Pay with mobile money" = Modem Pay (test mode), when the site has it set up: the one main choice.
   const online = fund.online_payment ?? null;
   const canDonate = isLive && (methods.length > 0 || Boolean(online));
   // Back from Modem Pay's checkout: #/fund/12?payment=done|cancelled
@@ -143,20 +143,49 @@ export default function Fund({ id }) {
               {fund.donations_count} {fund.donations_count === 1 ? 'donation' : 'donations'} · {Math.floor(pct)}% of goal
             </p>
 
-            <button type="button" className="btn btn-primary btn-xl btn-block" onClick={() => openDonate()} disabled={!canDonate}>
-              {canDonate ? 'Donate now' : isLive ? 'Not taking donations' : 'Not open for donations yet'}
-            </button>
+            {canDonate && online ? (
+              <>
+                {/* One main choice: Modem Pay (test mode), where the donor picks Wave, AfriMoney or QMoney. */}
+                <button type="button" className="btn btn-primary btn-xl btn-block" onClick={() => openDonate(online.key)}>
+                  Pay with mobile money
+                </button>
+                <p className="pay-main-hint">Choose Wave, AfriMoney or QMoney on Modem Pay's secure page.</p>
+              </>
+            ) : (
+              <button type="button" className="btn btn-primary btn-xl btn-block" onClick={() => openDonate()} disabled={!canDonate}>
+                {canDonate ? 'Donate now' : isLive ? 'Not taking donations' : 'Not open for donations yet'}
+              </button>
+            )}
             <ShareButtons fund={fund} />
 
-            <div className="pay-choices" hidden={!canDonate}>
-              <p className="pay-choices-label">Pay with</p>
-              <div className="method-cards">
-                {/* Online first; the owner's own numbers after it. */}
-                {[...(online ? [{ ...online, label: 'Pay online' }] : []), ...methods].map((m) => (
-                  <MethodCard key={m.key} method={m} onClick={() => openDonate(m.key)} />
-                ))}
+            {canDonate && online && methods.length > 0 && (
+              // Backup: send money yourself to the owner's own number; the owner confirms it. Closed by default.
+              <details className="other-ways">
+                <summary>Other ways to pay</summary>
+                <p className="muted small">
+                  Send the money yourself to {organizer}'s own number, then enter the transaction ID. It counts once they
+                  confirm it arrived in their wallet.
+                </p>
+                <div className="other-ways-list">
+                  {methods.map((m) => (
+                    <button key={m.key} type="button" className="link-btn" onClick={() => openDonate(m.key)}>
+                      Send to their {m.label} number
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
+
+            {canDonate && !online && (
+              <div className="pay-choices">
+                <p className="pay-choices-label">Pay with</p>
+                <div className="method-cards">
+                  {methods.map((m) => (
+                    <MethodCard key={m.key} method={m} onClick={() => openDonate(m.key)} />
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="recent">
               <h2 className="recent-title">Recent donations</h2>
@@ -205,8 +234,8 @@ export default function Fund({ id }) {
           <strong>{formatMoney(fund.raised_amount)}</strong>
           <span>raised of {formatMoney(fund.goal_amount)}</span>
         </div>
-        <button type="button" className="btn btn-primary btn-lg" onClick={() => openDonate()}>
-          Donate
+        <button type="button" className="btn btn-primary btn-lg" onClick={() => openDonate(online ? online.key : '')}>
+          {online ? 'Pay with mobile money' : 'Donate'}
         </button>
       </div>
 

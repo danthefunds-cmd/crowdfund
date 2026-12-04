@@ -11,11 +11,11 @@ const QUICK_AMOUNTS = [100, 250, 500, 1000];
 
 /**
  * "Donate now" card: pick a fund, a payment method and an amount in GMD.
- * - Pay online (Modem Pay) comes first and is the default when the site has it:
- *   tapping Pay goes straight to Modem Pay's page. The donor never sees a number,
- *   and funds whose owner has no wallet number can still take donations.
- * - Paying the owner's own wallet number is the second method: it shows that number
- *   (never a platform number), then opens the usual donate sheet for the transaction ID.
+ * - "Pay with mobile money" (Modem Pay, test mode) is the one main choice when the site has it:
+ *   tapping Pay goes straight to Modem Pay's page, where the donor picks Wave, AfriMoney or
+ *   QMoney. The donor never sees a number, and funds without a payout number still take donations.
+ * - Paying the owner's own number is a backup under "Other ways to pay" (closed by default): it
+ *   shows that number (never a platform number), then opens the donate sheet for the transaction ID.
  */
 export default function DonateCard({ funds, loading }) {
   const session = useSession();
@@ -90,7 +90,7 @@ export default function DonateCard({ funds, loading }) {
       <h2 id={`${uid}-title`} className="donate-card-title">
         Donate now
       </h2>
-      <p className="donate-card-lead">Choose a fund and an amount, then pay online, or send mobile money straight to its organizer.</p>
+      <p className="donate-card-lead">Choose a fund and an amount, then pay with mobile money.</p>
 
       {loading ? (
         <p className="muted">Loading funds…</p>
@@ -117,22 +117,11 @@ export default function DonateCard({ funds, loading }) {
             </select>
           </label>
 
+          {/* Without Modem Pay: the owner's numbers are the choices. */}
+          {!online && (
           <fieldset className="donate-card-methods">
             <legend>Pay with</legend>
             <div className="method-pills">
-              {online && (
-                <label className={`method-pill method-pill-online ${isOnline ? 'selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name={`${uid}-method`}
-                    value={online.key}
-                    checked={isOnline}
-                    onChange={() => pickMethod(online.key)}
-                  />
-                  <MethodBadge method={online.key} size="sm" />
-                  Pay online
-                </label>
-              )}
               {PAYMENT_LINKS.map((m) => {
                 const available = offered.some((p) => p.key === m.key);
                 return (
@@ -152,6 +141,7 @@ export default function DonateCard({ funds, loading }) {
               })}
             </div>
           </fieldset>
+          )}
 
           <fieldset>
             <legend>Amount (GMD)</legend>
@@ -200,10 +190,11 @@ export default function DonateCard({ funds, loading }) {
             ) : isOnline ? (
               <>
                 <span className="donate-card-recipient-label">
-                  Pay {amountNum >= 1 ? formatMoney(amountNum) : 'your gift'} on Modem Pay's secure page
+                  Pay {amountNum >= 1 ? formatMoney(amountNum) : 'your gift'} with mobile money
                 </span>
                 <span className="muted small">
-                  You come straight back here afterwards; it's confirmed automatically.
+                  Choose Wave, AfriMoney or QMoney on Modem Pay's secure page; you come straight back here and it's
+                  confirmed automatically.
                   {online.test_mode ? ' Test mode: no real money is taken.' : ''}
                 </span>
               </>
@@ -233,9 +224,32 @@ export default function DonateCard({ funds, loading }) {
             {isOnline
               ? paying
                 ? 'Opening Modem Pay…'
-                : `Pay${amountNum >= 1 ? ` ${formatMoney(amountNum)}` : ''}`
-              : 'Donate now'}
+                : `Pay${amountNum >= 1 ? ` ${formatMoney(amountNum)}` : ''} with mobile money`
+              : online && chosen
+                ? `Continue with ${chosen.label}`
+                : 'Donate now'}
           </button>
+          {online && offered.length > 0 && (
+            // Backup: send money yourself to the owner's own number; the owner confirms it. Closed by default.
+            <details className="other-ways" key={chosenId}>
+              <summary>Other ways to pay</summary>
+              <p className="muted small">Send the money yourself to the organizer's own number, then enter the transaction ID.</p>
+              <div className="method-pills">
+                {offered.map((m) => (
+                  <label key={m.key} className={`method-pill ${method === m.key ? 'selected' : ''}`}>
+                    <input type="radio" name={`${uid}-method`} value={m.key} checked={method === m.key} onChange={() => pickMethod(m.key)} />
+                    <MethodBadge method={m.key} size="sm" />
+                    {m.label}
+                  </label>
+                ))}
+              </div>
+              {!isOnline && (
+                <button type="button" className="link-btn" onClick={() => pickMethod(online.key)}>
+                  Pay with mobile money instead
+                </button>
+              )}
+            </details>
+          )}
           {current && (
             <a href={`#/fund/${current.id}`} className="donate-card-link">
               Read this fund's story

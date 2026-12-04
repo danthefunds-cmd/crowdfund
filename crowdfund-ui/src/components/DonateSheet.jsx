@@ -70,12 +70,15 @@ function PayBlock({ step, title, method, number, accountName, label, value, onCh
 }
 
 export default function DonateSheet({ campaign, methods: walletMethods, online = null, onClose, initialMethod = '', initialAmount = '' }) {
-  // Online payment comes first and is the default; paying the owner's own number is the second method.
-  const methods = online ? [{ ...online, label: 'Pay online (Modem Pay)' }, ...walletMethods] : walletMethods;
+  // "Pay with mobile money" (Modem Pay, test mode) is the one main choice when available: the donor picks Wave,
+  // AfriMoney or QMoney on Modem Pay's page. Paying the owner's own number is a backup under "Other ways to pay".
+  const methods = online ? [{ ...online, label: 'Pay with mobile money' }, ...walletMethods] : walletMethods;
   const session = useSession();
   const [step, setStep] = useState('details'); // details -> pay -> done
   const [amount, setAmount] = useState(initialAmount ? String(initialAmount) : '');
   const [methodKey, setMethodKey] = useState(initialMethod || online?.key || '');
+  // "Other ways to pay" starts closed, unless the sheet was opened for one of the owner's numbers.
+  const [otherOpen, setOtherOpen] = useState(Boolean(online && initialMethod && initialMethod !== online.key));
   const [tipChoice, setTipChoice] = useState(0); // a number, or 'custom'
   const [customTip, setCustomTip] = useState('');
   const [donorName, setDonorName] = useState('');
@@ -232,6 +235,7 @@ export default function DonateSheet({ campaign, methods: walletMethods, online =
             </div>
           </fieldset>
 
+          {!online && (
           <fieldset>
             <legend>Pay with</legend>
             <div className="method-cards">
@@ -249,6 +253,7 @@ export default function DonateSheet({ campaign, methods: walletMethods, online =
               ))}
             </div>
           </fieldset>
+          )}
 
           {showTip && (
             <fieldset className="tip-box">
@@ -312,10 +317,33 @@ export default function DonateSheet({ campaign, methods: walletMethods, online =
             />
           </label>
 
+          {online && walletMethods.length > 0 && (
+            <details className="other-ways" open={otherOpen} onToggle={(e) => setOtherOpen(e.currentTarget.open)}>
+              <summary>Other ways to pay</summary>
+              <p className="muted small">
+                Send the money yourself to the organizer's own number, then enter the transaction ID. It counts once
+                they confirm it arrived in their wallet.
+              </p>
+              <div className="method-cards">
+                {walletMethods.map((m) => (
+                  <label key={m.key} className={`method-card ${methodKey === m.key ? 'selected' : ''}`}>
+                    <input type="radio" name="method" value={m.key} checked={methodKey === m.key} onChange={() => pickMethod(m.key)} />
+                    <MethodCardContent method={m} selected={methodKey === m.key} />
+                  </label>
+                ))}
+              </div>
+              {!isOnline && (
+                <button type="button" className="link-btn" onClick={() => pickMethod(online.key)}>
+                  Pay with mobile money instead
+                </button>
+              )}
+            </details>
+          )}
+
           {isOnline && (
             <p className="alert alert-info online-note">
-              You'll pay on Modem Pay's secure page and come straight back here. It's confirmed automatically
-              once Modem Pay tells us the payment succeeded.
+              You'll choose Wave, AfriMoney or QMoney on Modem Pay's secure page, then come straight back here. It's
+              confirmed automatically once Modem Pay tells us the payment succeeded.
               {online.test_mode && (
                 <>
                   {' '}
@@ -331,7 +359,7 @@ export default function DonateSheet({ campaign, methods: walletMethods, online =
             {isOnline
               ? saving
                 ? 'Opening Modem Pay…'
-                : `Pay${amountNum >= 1 ? ` ${formatMoney(amountNum)}` : ''} online`
+                : `Pay${amountNum >= 1 ? ` ${formatMoney(amountNum)}` : ''} with mobile money`
               : `Continue${amountNum >= 1 ? ` with ${formatMoney(amountNum)}` : ''}${hasTip ? ` + ${formatMoney(tip)} tip` : ''}`}
           </button>
         </form>

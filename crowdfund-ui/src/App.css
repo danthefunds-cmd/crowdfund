@@ -4291,3 +4291,48 @@ a.category-tag:hover {
     width: 100%;
   }
 }
+
+/* =========================================================
+   One main choice: "Pay with mobile money" (Modem Pay);
+   paying the owner's own number is under "Other ways to pay"
+   ========================================================= */
+.pay-main-hint {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.other-ways {
+  margin-top: 14px;
+  font-size: 0.9rem;
+}
+
+.other-ways > summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--green-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.other-ways[open] > summary {
+  margin-bottom: 8px;
+}
+
+.other-ways > p {
+  margin: 0 0 10px;
+}
+
+.other-ways-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.other-ways .method-cards,
+.other-ways .method-pills {
+  margin-bottom: 8px;
+}
