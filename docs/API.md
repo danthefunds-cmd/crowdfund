@@ -93,6 +93,8 @@ two items (`"… N more"`), and tokens are shown as `<token>`.
 | `POST` | [`/api/admin/reports/{report}/hide-fund`](#post-apiadminreportsreporthide-fund) | Resolve a report by hiding the fund | Admin (Bearer token from admin login) |
 | `POST` | [`/api/admin/reports/{report}/dismiss`](#post-apiadminreportsreportdismiss) | Resolve a report without action | Admin (Bearer token from admin login) |
 | `POST` | [`/api/admin/campaigns/{campaign}/unhide`](#post-apiadmincampaignscampaignunhide) | Show a fund that was hidden after a report | Admin (Bearer token from admin login) |
+| `GET` | [`/api/admin/payouts`](#get-apiadminpayouts) | Online money per fund: collected, paid out, balance, with payouts | Admin (Bearer token from admin login) |
+| `POST` | [`/api/admin/funds/{campaign}/payouts`](#post-apiadminfundscampaignpayouts) | Record a simulated payout to the fund's owner | Admin (Bearer token from admin login) |
 
 ## Funds and site data (public)
 
@@ -736,12 +738,12 @@ Response `422 Unprocessable Content`:
 
 ### GET /api/account/funds
 
-My funds: every fund the user started, in any status, with `pending_donations_count` (wallet donations waiting for the owner).
+My funds: every fund the user started, in any status, with `pending_donations_count` (wallet donations waiting for the owner) and `online`: money collected online (confirmed Modem Pay donations), paid out to the owner and the balance.
 
 - **Who:** Logged-in user (Bearer token), not suspended
 - **Parameters:** none
 
-*Example*
+*Example* (recorded on the test database, as the owner of a fund with one D500 online donation and D400 paid out)
 
 ```http
 GET /api/account/funds
@@ -754,17 +756,22 @@ Response `200 OK`:
 [
   {
     "id": 1,
-    "title": "School fees for Awa",
-    "category": "education",
-    "organizer_name": "Fatou Jallow",
-    "goal_amount": 15000,
+    "title": "Clinic roof (online only)",
+    "category": "community",
+    "organizer_name": "Awa Online",
+    "goal_amount": 9000,
     "raised_amount": 500,
     "donations_count": 1,
     "pending_donations_count": 0,
-    "image_url": "/storage/funds/c9ae84e4-5a7a-4405-b202-e83918bb5f42.webp",
-    "card_image_url": "/storage/funds/c9ae84e4-5a7a-4405-b202-e83918bb5f42-600.webp",
+    "image_url": null,
+    "card_image_url": null,
     "status": "active",
-    "created_at": "2026-12-02T20:27:06.000000Z"
+    "created_at": "2026-12-04T21:12:09.000000Z",
+    "online": {
+      "collected_online": 500,
+      "paid_out": 450,
+      "balance": 50
+    }
   }
 ]
 ```
@@ -1290,7 +1297,7 @@ Turned on only when `MODEMPAY_SECRET_KEY` is a test key (`sk_test_…`). Otherwi
 
 ### POST /api/campaigns/{campaign}/donations/online
 
-Start an online payment: creates a pending donation and a Modem Pay payment intent (`POST https://api.modempay.com/v1/payments`), and returns `payment_link`, Modem Pay's checkout page. The site sends the donor there.
+Start an online payment, the first and default way to give on the site (it works for every live fund, also when the owner has no wallet number): creates a pending donation and a Modem Pay payment intent (`POST https://api.modempay.com/v1/payments`), and returns `payment_link`, Modem Pay's checkout page. The site sends the donor there.
 
 - **Who:** Anyone (guests too); 60 per minute per IP
 - **Parameters:** `amount` (required, at least D10, Modem Pay's minimum), `donor_name` (optional).
@@ -2524,6 +2531,145 @@ Response `200 OK`:
 {
   "id": 1,
   "hidden": false
+}
+```
+
+### GET /api/admin/payouts
+
+Online money per fund: for every fund that has collected money online or had payouts, the money **collected online** (confirmed Modem Pay donations only; wallet transfers go straight to the owner and are never included), **paid out** to the owner and the **balance**, with its payouts, newest first; plus totals. `simulated` is always `true`: payouts are simulated in test mode.
+
+- **Who:** Admin (Bearer token from admin login)
+- **Parameters:** none
+
+*Example* (recorded on the test database)
+
+```http
+GET /api/admin/payouts
+Authorization: Bearer <token>
+```
+
+Response `200 OK`:
+
+```json
+{
+  "funds": [
+    {
+      "fund": {
+        "id": 1,
+        "title": "Clinic roof (online only)"
+      },
+      "owner": {
+        "id": 2,
+        "name": "Awa Online"
+      },
+      "collected_online": 500,
+      "paid_out": 400,
+      "balance": 100,
+      "payouts": [
+        {
+          "id": 2,
+          "amount": 200,
+          "note": "Browser check (phone)",
+          "simulated": true,
+          "recorded_by": "Test Admin",
+          "created_at": "2026-12-04T21:12:37.000000Z"
+        },
+        {
+          "id": 1,
+          "amount": 200,
+          "note": "Browser check (desktop)",
+          "simulated": true,
+          "recorded_by": "Test Admin",
+          "created_at": "2026-12-04T21:12:25.000000Z"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "collected_online": 500,
+    "paid_out": 400,
+    "balance": 100
+  },
+  "simulated": true
+}
+```
+
+*A normal user's token (here, the fund's own owner)*
+
+```http
+GET /api/admin/payouts
+Authorization: Bearer <token>
+```
+
+Response `403 Forbidden`:
+
+```json
+{
+  "message": "Admins only."
+}
+```
+
+### POST /api/admin/funds/{campaign}/payouts
+
+Record a payout of online money to the fund's owner. **Test mode: simulated, no money is moved.** The amount can't exceed the fund's balance (the fund is locked while this is checked, so two admins can't pay out the same balance). Real payouts would need a Modem Pay business account (payouts or sub-accounts) and identity checks of fund owners.
+
+- **Who:** Admin (Bearer token from admin login)
+- **Parameters:** `amount` (required, at least 1, at most the balance), `note` (optional, max 255).
+
+*Example*
+
+```http
+POST /api/admin/funds/1/payouts
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "amount": 50,
+  "note": "Simulated transfer to the owner"
+}
+```
+
+Response `201 Created`:
+
+```json
+{
+  "payout": {
+    "id": 3,
+    "amount": 50,
+    "note": "Simulated transfer to the owner",
+    "simulated": true,
+    "recorded_by": "Test Admin",
+    "created_at": "2026-12-04T21:14:54.000000Z"
+  },
+  "collected_online": 500,
+  "paid_out": 450,
+  "balance": 50,
+  "message": "Simulated payout recorded. No money was moved (test mode)."
+}
+```
+
+*More than the balance*
+
+```http
+POST /api/admin/funds/1/payouts
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "amount": 100000
+}
+```
+
+Response `422 Unprocessable Content`:
+
+```json
+{
+  "message": "You can pay out at most D50.00, the balance collected online.",
+  "errors": {
+    "amount": [
+      "You can pay out at most D50.00, the balance collected online."
+    ]
+  }
 }
 ```
 
