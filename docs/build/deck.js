@@ -84,11 +84,11 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   const s = pres.addSlide({ masterName: 'TITLE_DARK' });
   s.addText('Crowdfund', { placeholder: 'title' });
   s.addText([
-    { text: 'Crowdfunding for The Gambia: pay online, or send mobile money straight to the organizer', options: { breakLine: true } },
+    { text: 'Crowdfunding for The Gambia with one button: Pay with mobile money', options: { breakLine: true } },
     { text: '[YOUR NAME] · [MATRIC NUMBER]', options: { fontSize: 16, color: YELLOW } },
   ], { placeholder: 'body' });
   txt(s, 'React · Laravel API · MySQL', { x: 0.6, y: 0.6, w: 6, h: 0.5, valign: 'middle', fontSize: 16, color: YELLOW });
-  s.addNotes('Crowdfund is a crowdfunding website for The Gambia. People start a fund; donors pay online with Modem Pay, the first and default choice (test mode for now), or send mobile money straight to the owner\'s own wallet. Only confirmed donations count.');
+  s.addNotes('Crowdfund is a crowdfunding website for The Gambia. People start a fund; donors tap one button, Pay with mobile money, and choose Wave, AfriMoney or QMoney on Modem Pay\'s page (test mode for now). Sending money to the owner\'s own number is kept as a backup. Only confirmed donations count.');
 }
 
 // ---- 2 Problem
@@ -118,8 +118,8 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   s.addText('The solution', { placeholder: 'title' });
   const steps = [
     ['1', 'Start a fund', 'An admin approves it before it goes live'],
-    ['2', 'Donor pays', 'Pay online (default): fund, amount, Pay. Or mobile money to the owner'],
-    ['3', 'It is confirmed', 'Online: by Modem Pay\'s signed webhook. Transfer: by the owner'],
+    ['2', 'Donor pays', 'One button: Pay with mobile money; wallet chosen on Modem Pay'],
+    ['3', 'It is confirmed', 'By Modem Pay\'s signed webhook (backup route: by the owner)'],
     ['4', 'Payouts', 'Online money per fund: collected, paid out, balance'],
   ];
   steps.forEach(([n, h, t], i) => {
@@ -132,9 +132,9 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.5, y: 4.15, w: 9, h: 0.85, rectRadius: 0.08, fill: { color: GREEN }, line: { color: GREEN }, objectName: 'key message' });
   txt(s, [
     { text: 'Test mode: no real money, payouts simulated. ', options: { bold: true, color: YELLOW } },
-    { text: 'Transfers to the owner are verified by hand, because the wallets offer no public verification.', options: { color: WHITE } },
+    { text: 'Backup payments to the owner are verified by hand: the wallets offer no public check.', options: { color: WHITE } },
   ], { x: 0.75, y: 4.15, w: 8.5, h: 0.85, valign: 'middle', fontSize: 14 });
-  s.addNotes('Online payment is now the first and default way to give: the donor picks a fund and an amount, taps Pay and pays on Modem Pay\'s page, without seeing any number. Sending mobile money to the owner stays as the second method. Only confirmed donations count, and each transaction ID can be used only once.');
+  s.addNotes('There is one main button, Pay with mobile money: the donor picks a fund and an amount, taps it and chooses Wave, AfriMoney or QMoney on Modem Pay\'s page, without seeing any number. Sending money to the owner\'s own number is a backup behind a closed Other ways to pay link. Only confirmed donations count, and each transaction ID can be used only once.');
 }
 
 // ---- 4 Users and requirements
@@ -142,8 +142,8 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   const s = pres.addSlide({ masterName: 'CONTENT' });
   s.addText('Users and key requirements', { placeholder: 'title' });
   const cols = [
-    ['Visitor / donor', ['Browse and search funds', 'Pay online first (Modem Pay, test mode)', 'Or pay the owner and record it']],
-    ['Fund owner', ['Save 9-digit wallet numbers', 'Start a fund with photo and goal', 'Confirm or reject donations']],
+    ['Visitor / donor', ['Browse and search funds', 'Pay with mobile money (one button, test mode)', 'Backup: send to the owner\'s number']],
+    ['Fund owner', ['Save 9-digit payout numbers', 'Start a fund with photo and goal', 'Confirm or reject donations']],
     ['Admin', ['Approve, hide and show funds', 'Reports and suspensions', 'Record payouts (simulated)']],
   ];
   cols.forEach(([h, list], i) => {
@@ -201,7 +201,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     ['Owner confirms', '"Donations waiting for you" with Confirm / Reject and a full status history'],
     ['Admin area', 'Overview, users, funds, donations, tips and reports'],
     ['Fast on slow links', 'WebP photos, gzip, long caching, pages loaded on demand'],
-    ['Pay online first', 'Modem Pay (test mode), default on every fund; payouts recorded'],
+    ['One payment button', 'Pay with mobile money (Modem Pay, test); wallet chosen there'],
   ];
   f.forEach(([h, t], i) => {
     const x = 0.5 + (i % 3) * 3.05, y = 1.25 + Math.floor(i / 3) * 1.85;
@@ -210,7 +210,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     txt(s, h, { x: x + 0.8, y: y + 0.22, w: 1.95, h: 0.45, fontFace: HEAD, fontSize: 15, bold: true, color: GREEN, valign: 'middle' });
     txt(s, t, { x: x + 0.2, y: y + 0.8, w: 2.5, h: 0.8, fontSize: 13 });
   });
-  s.addNotes('Six highlights. Pay online with Modem Pay is the first and default choice on every live fund and in the home Donate card, and each fund keeps a payout record (collected, paid out, balance); payouts are simulated. Modem Pay is built for test mode only. The automated tests use simulated Modem Pay responses, and on 4 December 2026 it was tested end-to-end once against Modem Pay\'s test service, not live: Modem Pay\'s signed webhook confirmed a D100 test donation. Wallet transfers keep the owner-confirms flow.');
+  s.addNotes('Six highlights. One button, Pay with mobile money, on every live fund and in the home Donate card, with the wallet chosen on Modem Pay\'s page; each fund keeps a payout record (collected, paid out, balance); payouts are simulated. Modem Pay is built for test mode only. The automated tests use simulated Modem Pay responses, and on 4 December 2026 it was tested end-to-end once against Modem Pay\'s test service, not live: Modem Pay\'s signed webhook confirmed a D100 test donation. Sending money to the owner\'s own number stays as a backup with the owner-confirms flow.');
 }
 
 // ---- 8 Verification
@@ -233,7 +233,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
 {
   const s = pres.addSlide({ masterName: 'CONTENT' });
   s.addText('Demo', { placeholder: 'title' });
-  const shots = ['home Donate card with Pay online', 'Donate sheet: Pay online first', 'My funds: online money and waiting donations', 'admin Payouts page'];
+  const shots = ['home Donate card: Pay with mobile money', 'fund page: one button, Other ways to pay closed', 'My funds: online money and waiting donations', 'admin Payouts page'];
   shots.forEach((t, i) => placeholderShot(s, 0.5 + (i % 2) * 4.6, 1.2 + Math.floor(i / 2) * 2.0, 4.4, 1.8, t));
   s.addNotes('Live demo: donate online from the home card (straight to Modem Pay\'s test checkout), then a mobile-money donation with a transaction ID, try the same ID again, confirm it as the owner and watch the total go up, then record a simulated payout as admin.');
 }
@@ -279,7 +279,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     txt(s, h, { x: x + 0.25, y: y + 0.15, w: 3.9, h: 0.35, fontFace: HEAD, fontSize: 15, bold: true, color: GREEN });
     txt(s, t, { x: x + 0.25, y: y + 0.55, w: 3.9, h: 0.45, fontSize: 13 });
   });
-  s.addNotes('The biggest limitation is that transfers are verified by hand, because the wallets do not offer a public way to check a payment. Online payments are in test mode and payouts are only recorded: real payouts would need a Modem Pay business account and identity checks of fund owners.');
+  s.addNotes('The biggest limitation is that backup payments sent straight to the owner are verified by hand, because the wallets do not offer a public way to check a payment. Online payments are in test mode and payouts are only recorded: real payouts would need a Modem Pay business account and identity checks of fund owners.');
 }
 
 // ---- 12 Future work
