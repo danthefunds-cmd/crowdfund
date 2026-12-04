@@ -15,7 +15,7 @@ export default function Privacy() {
             only in scrambled, hashed form).
           </li>
           <li>
-            <strong>Your mobile-money numbers:</strong> the Wave, AfriMoney or QMoney numbers you save in My account.
+            <strong>Your payout numbers:</strong> the Wave, AfriMoney or QMoney numbers you save in My account.
           </li>
           <li>
             <strong>Funds:</strong> the title, category, story, goal, organizer name and photo you enter.
@@ -39,7 +39,7 @@ export default function Privacy() {
             Each live fund's title, category, story, goal, photo, organizer name, amount raised and number of donations.
           </li>
           <li>
-            <strong>The fund owner's name and mobile-money numbers</strong>, so donors know where to send money.
+            <strong>The fund owner's name and payout numbers</strong>, under Other ways to pay, for donors who send money directly.
           </li>
           <li>Recent donations on a fund: the donor's name (or "Anonymous") and the amount.</li>
         </ul>
@@ -63,7 +63,7 @@ export default function Privacy() {
 
         <h2>Your choices</h2>
         <ul>
-          <li>Change your name, phone and mobile-money numbers at any time in My account.</li>
+          <li>Change your name, phone and payout numbers at any time in My account.</li>
           <li>Give anonymously by leaving the name box empty.</li>
           <li>
             To see the information we hold about you, or to close your account, <a href="#/contact">contact us</a>.

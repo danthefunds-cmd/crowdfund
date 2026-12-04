@@ -96,7 +96,7 @@ export default function Account() {
       <div className="section container narrow">
         <div className="card stack center">
           <h1 className="page-title">My account</h1>
-          <p className="muted">Log in to see your account and save your mobile-money numbers.</p>
+          <p className="muted">Log in to see your account and save your payout numbers.</p>
           <a href={`#/login?next=${encodeURIComponent('/account')}`} className="btn btn-primary btn-block">
             Log in or create an account
           </a>
@@ -176,12 +176,12 @@ export default function Account() {
 
       <form className="card stack" onSubmit={submit}>
         <div>
-          <h2 className="account-section-title">My mobile-money numbers</h2>
+          <h2 className="account-section-title">My payout numbers</h2>
           <p className="muted small">
-            Donors to your funds send money straight to these numbers, so they are shown on your fund pages
-            together with your name. Use your 9-digit number starting with 87, 83 or 86 (or a 7-digit Gamcel number
+            The money given to your funds is paid out to these numbers. Donors who choose Other ways to pay can
+            also send money straight to them, so they are shown, with your name, under that link on your fund pages. Use your 9-digit number starting with 87, 83 or 86 (or a 7-digit Gamcel number
             starting with 9), with or without +220. AfriMoney needs an Africell number (87) and QMoney a QCell number
-            (83). Leave a box empty if you don't use that service. You need at least one number to start a fund.
+            (83). Leave a box empty if you don't use that service. You need at least one payout number to start a fund.
           </p>
         </div>
 
@@ -212,7 +212,7 @@ export default function Account() {
         {error && <p className="alert alert-error" role="alert">{error}</p>}
         {saved && (
           <p className="alert alert-success" role="status">
-            Your numbers have been saved.
+            Your payout numbers have been saved.
           </p>
         )}
 

@@ -137,7 +137,7 @@ export default function FundsPage({ token, onLogout, initialStatus = '', setCoun
                           ))}
                         </span>
                       ) : (
-                        <span className="small text-danger">No payment number: can't take donations</span>
+                        <span className="small text-danger">No payout number</span>
                       )}
                     </span>
                   </td>

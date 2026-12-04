@@ -33,7 +33,7 @@ const STEPS = [
   {
     icon: 'phone',
     title: 'Receive donations',
-    text: 'Supporters give with Wave, AfriMoney or QMoney. You confirm each gift once it is in your wallet.',
+    text: 'Supporters pay with mobile money through Modem Pay, and it is confirmed automatically. Gifts sent straight to your own number you confirm once they are in your wallet.',
   },
 ];
 
@@ -181,12 +181,12 @@ export default function Home() {
           label="Ways to raise money"
           footer={
             <div className="give-with">
-              <span>Give with</span>
+              <span>Give with mobile money</span>
               {METHODS.map((m) => (
                 <MethodBadge key={m} method={m} size="sm" />
               ))}
               {/* The badges are images hidden from screen readers, so name the methods here. */}
-              <span className="sr-only">Wave, AfriMoney or QMoney</span>
+              <span className="sr-only">such as Wave, AfriMoney or QMoney, chosen on Modem Pay's page</span>
             </div>
           }
         />

@@ -83,13 +83,13 @@ export default function Fund({ id }) {
 
         {paymentReturn === 'done' && (
           <p className="alert alert-success" role="status">
-            Thank you! Modem Pay is confirming your online payment. It counts toward this fund once Modem Pay tells us it
+            Thank you! Modem Pay is confirming your payment. It counts toward this fund once Modem Pay tells us it
             succeeded{session ? ' (see My donations)' : ''}.
           </p>
         )}
         {paymentReturn === 'cancelled' && (
           <p className="alert alert-warning" role="status">
-            The online payment was cancelled, so nothing was charged. You can try again or pay by mobile-money transfer.
+            The payment was cancelled, so nothing was charged. You can try again, or use Other ways to pay.
           </p>
         )}
 
@@ -107,11 +107,11 @@ export default function Fund({ id }) {
             <strong>Not taking donations right now.</strong>{' '}
             {fund.is_owner ? (
               <>
-                Donors pay straight to your mobile-money number, and none of your saved numbers can be used right now.{' '}
-                <a href="#/account">Add your number in My account</a>.
+                None of your payout numbers can be used right now.{' '}
+                <a href="#/account">Add a payout number in My account</a>.
               </>
             ) : (
-              "The organizer hasn't added a mobile-money number for donations yet."
+              "The organizer hasn't added a payout number yet."
             )}
           </div>
         )}
@@ -210,8 +210,8 @@ export default function Fund({ id }) {
 
             <p className="trust-note">
               <Icon name="shield" size={18} />
-              Only confirmed donations count: online payments are confirmed by Modem Pay, and mobile-money transfers by the
-              organizer once the money is in their wallet.
+              Only confirmed donations count: payments through Modem Pay are confirmed automatically, and money sent
+              straight to the organizer's own number by the organizer once it is in their wallet.
             </p>
           </aside>
 

@@ -134,10 +134,10 @@ export default function StartFundForm({ startOpen = false, onCreated }) {
           <Icon name="heart" size={26} />
         </div>
         <div className="grow">
-          <h2>First, add your mobile-money number</h2>
+          <h2>First, add a payout number</h2>
           <p className="muted">
-            Donors send money straight to your own Wave, AfriMoney or QMoney number. Add at least one in My account,
-            then come back to start your fund.
+            The money given to your fund is paid out to your own Wave, AfriMoney or QMoney number. Add at least one
+            payout number in My account, then come back to start your fund.
           </p>
         </div>
         <a href="#/account" className="btn btn-primary">

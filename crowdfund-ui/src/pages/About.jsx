@@ -3,15 +3,15 @@ import InfoPage from '../components/InfoPage';
 const VALUES = [
   {
     title: 'Simple',
-    text: 'Anyone with a phone can start a fund or give. No bank account and no card needed: just Wave, AfriMoney or QMoney.',
+    text: 'Anyone with a phone can start a fund or give. No bank account and no card needed: just mobile money.',
   },
   {
     title: 'Honest',
-    text: 'Every fund is checked before it goes live, every donation is confirmed before it counts (by Modem Pay for online payments, by the organizer for transfers), and anyone can report a fund.',
+    text: 'Every fund is checked before it goes live, every donation is confirmed before it counts (automatically by Modem Pay, or by the organizer for money sent straight to their own number), and anyone can report a fund.',
   },
   {
     title: 'Direct',
-    text: "Pay online with Modem Pay, or send mobile money straight to the organizer. We don't take a cut.",
+    text: "Pay with mobile money through Modem Pay; the money is paid out to the organizer. We don't take a cut.",
   },
 ];
 
@@ -48,8 +48,8 @@ export default function About() {
         <ul>
           <li>New funds are checked by our team before anyone can see them.</li>
           <li>
-            Donations show as pending until they are confirmed: online payments by Modem Pay, mobile-money transfers by
-            the organizer once the money has arrived in their wallet.
+            Donations show as pending until they are confirmed: automatically by Modem Pay, or by the organizer for
+            money sent straight to their own number, once it has arrived in their wallet.
           </li>
           <li>Anyone with an account can report a fund, and we can hide funds and suspend accounts.</li>
         </ul>

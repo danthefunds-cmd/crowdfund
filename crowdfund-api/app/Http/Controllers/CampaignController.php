@@ -35,7 +35,7 @@ class CampaignController extends Controller
         // Donors pay the owner's own numbers, so a fund needs at least one number donors can use.
         if (! $methods->usableNumbers($request->user()->paymentNumbers()->pluck('number', 'method'))) {
             throw ValidationException::withMessages([
-                'payment_numbers' => 'Add your Wave, AfriMoney or QMoney number in My account first. Donors send money straight to your number.',
+                'payment_numbers' => 'Add a payout number (Wave, AfriMoney or QMoney) in My account first. The money given to your fund is paid out to it.',
             ]);
         }
 

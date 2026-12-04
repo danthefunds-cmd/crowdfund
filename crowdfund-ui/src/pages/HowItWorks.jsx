@@ -5,7 +5,7 @@ const ORGANIZER_STEPS = [
   {
     icon: 'users',
     title: 'Create your account',
-    text: 'Sign up for free and add your Wave, AfriMoney or QMoney number in My account. Donations are sent straight to this number.',
+    text: 'Sign up for free and add a payout number in My account. The money given to your fund is paid out to it.',
   },
   {
     icon: 'edit',
@@ -20,7 +20,7 @@ const ORGANIZER_STEPS = [
   {
     icon: 'share',
     title: 'Share and receive',
-    text: 'Send your fund link on WhatsApp and to friends and family. Their gifts go straight to your mobile-money number.',
+    text: 'Send your fund link on WhatsApp and to friends and family. They pay with mobile money, and you see every gift in My funds.',
   },
 ];
 
@@ -38,12 +38,12 @@ const DONOR_STEPS = [
   {
     icon: 'phone',
     title: 'Pay',
-    text: "Pay online with Modem Pay: you go to Modem Pay's page and come straight back. Or send mobile money to the organizer's number shown, then enter the transaction ID, your number and the time you paid.",
+    text: "Tap Pay with mobile money and choose Wave, AfriMoney or QMoney on Modem Pay's page; you come straight back. (Other ways to pay: send it yourself to the organizer's number and enter the transaction ID.)",
   },
   {
     icon: 'check',
     title: 'It is confirmed',
-    text: "Modem Pay confirms an online payment automatically; for a transfer, the organizer checks their wallet and confirms it. Then it is added to the fund's total.",
+    text: "Modem Pay confirms your payment automatically. Money sent straight to the organizer is confirmed by them once it is in their wallet. Then it is added to the fund's total.",
   },
 ];
 
@@ -83,11 +83,10 @@ export default function HowItWorks() {
 
       <section className="info-section info-cards">
         <div className="card">
-          <h3>Two ways to pay</h3>
+          <h3>Pay with mobile money</h3>
           <p>
-            Online with Modem Pay, recorded for the fund and paid out to the organizer, or by mobile money straight to the
-            organizer's own Wave, AfriMoney or QMoney number. Online payment is in test mode for now: no real money is taken
-            and payouts are simulated.
+            One button: you choose Wave, AfriMoney or QMoney on Modem Pay's page. The money is recorded for the fund and
+            paid out to the organizer. This is in test mode for now: no real money is taken and payouts are simulated.
           </p>
         </div>
         <div className="card">
@@ -101,7 +100,7 @@ export default function HowItWorks() {
           <h3>Checked by people</h3>
           <p>
             Every fund is checked before it goes live, and every donation is confirmed before it counts: by Modem Pay for
-            online payments, by the organizer for transfers. Anyone can report a fund that looks wrong.
+            payments through Modem Pay, by the organizer for money sent straight to them. Anyone can report a fund that looks wrong.
           </p>
         </div>
       </section>

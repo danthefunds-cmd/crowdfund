@@ -38,8 +38,9 @@ export default function Footer({ session }) {
             </nav>
           ))}
 
-          <nav className="footer-col" aria-label="Mobile money">
-            <h2 className="footer-title">Mobile money</h2>
+          {/* Links to the services' own websites, not payment choices: donors pay with one button (Modem Pay). */}
+          <nav className="footer-col" aria-label="Mobile-money services">
+            <h2 className="footer-title">Mobile-money services</h2>
             <ul>
               {PAYMENT_LINKS.map((p) => (
                 <li key={p.key}>

@@ -14,7 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** "My account": the logged-in user's details and their own mobile-money numbers. */
+/** "My account": the logged-in user's details and their own payout numbers. */
 class AccountController extends Controller
 {
     public function __construct(private readonly PaymentMethods $methods) {}

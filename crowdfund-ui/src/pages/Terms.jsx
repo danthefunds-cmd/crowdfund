@@ -17,9 +17,10 @@ export default function Terms() {
         <h2>2. What Crowdfund does</h2>
         <p>
           Crowdfund lets people publish fundraising pages and lets supporters give to them with mobile money (Wave,
-          AfriMoney and QMoney). Supporters can pay online through Modem Pay, or send mobile money directly to the
-          organizer's own number. Online payment is currently in test mode: no real money is taken, and payouts to
-          organizers are only simulated. Crowdfund does not receive or hold mobile-money transfers, and is not a bank.
+          AfriMoney and QMoney). Supporters pay with mobile money through Modem Pay, or, as a backup, send money directly
+          to the organizer's own number. Payment through Modem Pay is currently in test mode: no real money is taken,
+          and payouts to organizers are only simulated. Crowdfund does not receive or hold money sent directly to an
+          organizer, and is not a bank.
         </p>
 
         <h2>3. Your account</h2>
@@ -33,7 +34,7 @@ export default function Terms() {
         <ul>
           <li>Everything in your fund (story, goal, photo and organizer name) must be true and not misleading.</li>
           <li>Use the money for the purpose you described.</li>
-          <li>Only add mobile-money numbers that are yours. Your number and name are shown to donors.</li>
+          <li>Only add payout numbers that are yours. Your number and name are shown to donors who choose to send money to you directly.</li>
           <li>Only use photos you have the right to use.</li>
           <li>We check every new fund and may decline, hide or remove any fund at any time.</li>
         </ul>

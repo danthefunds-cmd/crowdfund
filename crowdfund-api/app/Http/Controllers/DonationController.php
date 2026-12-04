@@ -98,7 +98,7 @@ class DonationController extends Controller
             'tip_transaction_id.different' => 'The tip needs its own transaction ID (it is a separate payment).',
             'payment_method.in' => $ownerNumbers
                 ? 'This fund can\'t take that payment method. Please choose another one.'
-                : 'This fund can\'t take donations right now: the organizer hasn\'t added a mobile-money number.',
+                : 'This fund can\'t take donations right now: the organizer hasn\'t added a payout number.',
         ]);
 
         $validator->after(function (Validator $v) use ($wantsTip, $method, $request) {
