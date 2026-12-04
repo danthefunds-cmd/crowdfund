@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use RuntimeException;
+use Throwable;
 
 /**
  * "Pay online with Modem Pay" (test mode only). Creates a Pending donation and a
@@ -61,7 +61,8 @@ class OnlineDonationController extends Controller
                 url("payments/modempay/done/{$donation->id}"),
                 url("payments/modempay/cancelled/{$donation->id}"),
             );
-        } catch (RuntimeException $e) {
+        } catch (Throwable $e) {
+            // Refused, unreachable or anything unexpected: never leave a pending donation behind.
             Log::warning('Modem Pay payment intent failed', ['donation' => $donation->id, 'error' => $e->getMessage()]);
             $donation->delete();
 

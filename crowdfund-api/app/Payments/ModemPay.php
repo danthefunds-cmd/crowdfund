@@ -3,6 +3,8 @@
 namespace App\Payments;
 
 use App\Models\Donation;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -54,7 +56,28 @@ class ModemPay
             throw new RuntimeException('Modem Pay is not set up with a test key.');
         }
 
-        $response = Http::baseUrl($this->config['api_url'])
+        try {
+            $response = $this->send($donation, $title, $returnUrl, $cancelUrl);
+        } catch (ConnectionException $e) {
+            // No answer at all (timeout, DNS, network down): same clean failure as a refusal.
+            throw new RuntimeException('Modem Pay could not be reached: '.mb_substr($e->getMessage(), 0, 200), 0, $e);
+        }
+
+        $link = $response->json('data.payment_link');
+        if (! $response->successful() || $response->json('status') === false || ! self::isCheckoutLink($link)) {
+            // Modem Pay's own reason helps diagnose refusals; keys never appear in its replies, but strip them anyway.
+            $reason = $response->json('message') ?? $response->json('error.message') ?? $response->json('error');
+            $reason = is_string($reason) ? str_replace([(string) $this->config['secret_key'], (string) ($this->config['public_key'] ?? '')], '<key>', mb_substr($reason, 0, 300)) : null;
+
+            throw new RuntimeException('Modem Pay did not create the payment (HTTP '.$response->status().')'.($reason ? ': '.$reason : '.'));
+        }
+
+        return ['payment_link' => $link, 'intent_secret' => $response->json('data.intent_secret')];
+    }
+
+    private function send(Donation $donation, string $title, string $returnUrl, string $cancelUrl): Response
+    {
+        return Http::baseUrl($this->config['api_url'])
             ->withToken($this->config['secret_key'])
             ->acceptJson()
             ->timeout((int) ($this->config['timeout'] ?? 15))
@@ -73,13 +96,6 @@ class ModemPay
                     'cancel_url' => $cancelUrl,
                 ],
             ]);
-
-        $link = $response->json('data.payment_link');
-        if (! $response->successful() || $response->json('status') === false || ! self::isCheckoutLink($link)) {
-            throw new RuntimeException('Modem Pay did not create the payment (HTTP '.$response->status().').');
-        }
-
-        return ['payment_link' => $link, 'intent_secret' => $response->json('data.intent_secret')];
     }
 
     /**

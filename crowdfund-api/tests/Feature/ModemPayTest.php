@@ -9,8 +9,10 @@ use App\Models\PaymentWebhookEvent;
 use App\Models\User;
 use App\Payments\ModemPay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -175,6 +177,29 @@ class ModemPayTest extends TestCase
         Http::fake(['api.modempay.com/*' => Http::response(['status' => false, 'message' => 'Invalid key'], 401)]);
 
         $this->postJson("/api/campaigns/{$this->fund->id}/donations/online", ['amount' => 450])->assertStatus(502);
+        $this->assertSame(0, Donation::count());
+    }
+
+    public function test_if_modem_pay_cannot_be_reached_no_donation_is_left_behind(): void
+    {
+        // Seen for real: the connection to api.modempay.com timed out.
+        Http::fake(fn () => throw new ConnectionException('cURL error 28: Connection timed out after 10002 milliseconds'));
+
+        $this->postJson("/api/campaigns/{$this->fund->id}/donations/online", ['amount' => 450])
+            ->assertStatus(502)
+            ->assertJsonPath('message', 'Online payment is not available right now. Please try again, or pay with a mobile-money transfer.');
+        $this->assertSame(0, Donation::count());
+    }
+
+    public function test_modem_pays_reason_for_refusing_is_logged(): void
+    {
+        // Seen for real: a restricted test key without the payments:write permission.
+        Http::fake(['api.modempay.com/*' => Http::response(['status' => false, 'message' => "This API key does not have the 'payments:write' permission required for this request."], 403)]);
+        Log::spy();
+
+        $this->postJson("/api/campaigns/{$this->fund->id}/donations/online", ['amount' => 450])->assertStatus(502);
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn ($msg, $ctx) => str_contains($ctx['error'], 'HTTP 403') && str_contains($ctx['error'], 'payments:write'));
         $this->assertSame(0, Donation::count());
     }
 
