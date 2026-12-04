@@ -1,13 +1,18 @@
 # Crowdfund
 
 A crowdfunding website for The Gambia. People start a fund for a medical bill, school fees,
-an emergency or a community project. Donors give with **Wave, AfriMoney or QMoney** by sending
-money straight to the fund owner's own mobile-money number, then entering the transaction
-details on the site. Each donation stays **Pending** until the fund owner sees the money in
-their wallet and confirms it; only **Confirmed** donations count toward a fund's total.
+an emergency or a community project. Donors give in one of two ways:
 
-The wallets offer no public way to check a payment, so transaction IDs are verified by hand
-by the owner (or an admin). Crowdfund never holds the money.
+1. **Pay online (Modem Pay)**, the first and default choice on every live fund: the donor picks a fund
+   and an amount, taps Pay and pays on Modem Pay's page. The donation is confirmed automatically by
+   Modem Pay's signed webhook. This runs in **test mode** only (no real money); the money is recorded
+   per fund and the admin records **simulated payouts** to the owner.
+2. **Mobile money to the owner's own number** (Wave, AfriMoney or QMoney), then entering the
+   transaction details on the site. Such a donation stays **Pending** until the fund owner sees the money
+   in their wallet and confirms it. The wallets offer no public way to check a payment, so these
+   transaction IDs are verified by hand by the owner (or an admin).
+
+Only **Confirmed** donations count toward a fund's total.
 
 | Folder | What it is |
 |---|---|
@@ -36,8 +41,12 @@ by the owner (or an admin). Crowdfund never holds the money.
 - Every donation status change is logged (who, when, old and new status).
 - Report a fund. Admin area: overview, users (suspend), funds (approve / hide / show),
   donations, optional tips, reports.
-- Optional **Pay online with Modem Pay**, test mode only: confirmed automatically by Modem Pay's signed webhook
-  ([details below](#modem-pay-optional-test-mode-only)).
+- **Pay online with Modem Pay** (test mode only), first and default on every live fund page and in the home
+  page's Donate card, also for funds whose owner has no wallet number. The donor never sees a number:
+  tapping Pay goes straight to Modem Pay's page ([details below](#modem-pay-optional-test-mode-only)).
+- **Payouts**: per fund, money collected online, paid out to the owner and the balance. The admin records
+  payouts on the admin **Payouts** page; owners see the figures on **My funds**. In test mode payouts are
+  simulated: no money moves.
 - Photos are resized on the server to small WebP files; the site is gzipped and cached for slow connections.
 
 ## Requirements
@@ -193,6 +202,18 @@ npm run lint
 npm run build
 ```
 
+Browser check of online payments and payouts, in headless Chromium at desktop (1280×900) and phone
+(390×844) sizes. It runs a copy of the app on the **test** database (which it wipes and seeds with
+made-up data) and makes real Modem Pay **test-mode** payment intents with the key in `.env`:
+
+```bash
+cd crowdfund-api
+DB_DATABASE=crowdfund_test php scripts/browser-seed.php > /tmp/seed.json
+(cd public && DB_DATABASE=crowdfund_test DB_URL= php -S 127.0.0.1:8077 ../server.php) &
+node ../crowdfund-ui/scripts/browser-check.mjs http://127.0.0.1:8077 /tmp/seed.json /tmp/browser-out
+kill %1
+```
+
 ## Useful commands
 
 | Command (in `crowdfund-api`) | What it does |
@@ -204,8 +225,10 @@ npm run build
 
 ## Modem Pay (optional, test mode only)
 
-Donors can choose **Pay online (Modem Pay)** instead of a wallet transfer. The site creates a
-Modem Pay payment intent and sends the donor to Modem Pay's checkout page. The donation stays
+**Pay online (Modem Pay)** is the first and default way to give on every live fund page, in the donate
+sheet and in the home page's Donate card, including funds whose owner has saved no wallet number. The
+donor picks a fund and an amount and taps Pay; the site creates a Modem Pay payment intent and sends
+them straight to Modem Pay's checkout page. They never type or see the owner's number. The donation stays
 **Pending** until Modem Pay's signed webhook reports `charge.succeeded` for the right amount; then
 it is confirmed automatically (logged as "system"). A failed charge leaves it Pending; a
 cancelled or expired payment rejects it. Wallet transfers still need the fund owner to confirm.
@@ -231,9 +254,23 @@ The webhook (`POST /api/webhooks/modempay`) checks the `x-modem-signature` heade
 HMAC-SHA512 of the raw body, keyed with the webhook secret. Wrong or missing gives 400. Each event
 is handled once; repeated deliveries return 200 and do nothing.
 
+Tested end-to-end once against Modem Pay's test service (not live) on 4 December 2026: the signed
+webhook confirmed a D100 test donation. The automated tests use simulated Modem Pay responses.
+
+### Payouts (simulated)
+
+Online payments land in the platform's Modem Pay account, not the owner's wallet. For each fund the
+admin **Payouts** page (`#/admin/payouts`) shows the money **collected online** (confirmed Modem Pay
+donations only), **paid out** to the owner and the **balance**, and lets the admin record a payout
+(amount and an optional note). A payout can't exceed the balance. Owners see the same three figures on
+**My funds**. In test mode a payout is only a record: **no money is transferred**.
+
+Real payouts would need a **Modem Pay business account** (with payouts or sub-accounts) and
+**identity checks** of fund owners before any money is sent to them.
+
 ## Not built yet
 
-- Modem Pay live mode. Online payments go to the platform's Modem Pay account, not the fund
-  owner's wallet, so live use would need payouts to owners (or Modem Pay sub-accounts) first.
+- Modem Pay live mode and real payouts, which need a Modem Pay business account and identity checks of
+  fund owners.
 - No automatic check of wallet transaction IDs with Wave, AfriMoney or QMoney (`app/Payments/Drivers/Wave.php`
   is where an API check would go).
