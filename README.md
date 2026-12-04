@@ -94,6 +94,11 @@ Edit `crowdfund-api/.env`:
 
 Never commit `.env` (it is in `.gitignore`).
 
+**After changing `.env`, restart the server.** `php artisan serve` reads `.env` when it starts.
+Without `--no-reload` it restarts itself when `.env` changes; with `--no-reload` (used below, and
+needed for `PHP_CLI_SERVER_WORKERS`) it keeps the old values until you stop it (Ctrl+C) and start it
+again.
+
 ```bash
 php artisan migrate
 php artisan storage:link      # serves uploaded fund photos at /storage
@@ -128,7 +133,8 @@ cd crowdfund-api && php artisan serve --no-reload
 
 Open <http://localhost:8000>. `php artisan serve` uses `crowdfund-api/server.php`, which adds cache
 headers and gzip. Add `PHP_CLI_SERVER_WORKERS=4` to `.env` (it needs `--no-reload`) so several
-requests are served at once. Run `npm run build` again after changing the site.
+requests are served at once. Run `npm run build` again after changing the site, and restart
+`php artisan serve` after changing `.env` (with `--no-reload` it does not pick up changes by itself).
 
 To share it for a demo with a Cloudflare quick tunnel (after installing `cloudflared`):
 
@@ -209,13 +215,17 @@ and the webhook ignores live-mode events. In test mode no real money moves, but 
 donations do count toward the fund's total, so use a test fund.
 
 1. In `crowdfund-api/.env` set `MODEMPAY_SECRET_KEY` and `MODEMPAY_PUBLIC_KEY` (Modem Pay dashboard,
-   **Developers → API keys**, test mode).
+   **Developers → API keys**, test mode). A restricted secret key needs the `payments:write`
+   permission, or creating a payment is refused with HTTP 403.
 2. The webhook address must be public https. With a Cloudflare quick tunnel to port 8000, it is
    `https://<your-tunnel>.trycloudflare.com/api/webhooks/modempay`.
 3. In the dashboard: **Developers → Webhooks**, enter that address and save. Reveal the signing
    secret (Modem Pay emails you a one-time code) and put it in `.env` as `MODEMPAY_WEBHOOK_SECRET`.
    Saving the address again creates a new secret, and a quick tunnel gets a new address every time
    `cloudflared` restarts, so update both each time.
+4. Restart `php artisan serve` after each change to `.env`. A server still running with an old
+   webhook secret refuses every webhook with 400 "Invalid signature"; the log line
+   "Modem Pay webhook refused" says why, without showing the secret.
 
 The webhook (`POST /api/webhooks/modempay`) checks the `x-modem-signature` header: the hex
 HMAC-SHA512 of the raw body, keyed with the webhook secret. Wrong or missing gives 400. Each event
