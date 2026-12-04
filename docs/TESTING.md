@@ -4,12 +4,12 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 
 | | |
 |---|---|
-| Run | 2026-12-03 16:56 UTC |
+| Run | 2026-12-04 14:33 UTC |
 | Command | `php artisan test --log-junit junit.xml` in `crowdfund-api` |
 | Environment | PHP 8.5.4, Laravel 13, MySQL 8.4, Linux |
 | Database | `crowdfund_test` only (forced in `phpunit.xml`; `tests/TestCase.php` refuses any database not ending in `_test`), rebuilt for every run |
-| Outside services | None: Modem Pay is faked and real HTTP calls are blocked; test keys are made up |
-| Result | **93 of 93 test cases passed** (67 test methods, 450 assertions) |
+| Outside services | None in the automated tests: Modem Pay is simulated (faked from its documentation), real HTTP calls are blocked and test keys are made up |
+| Result | **95 of 95 test cases passed** (69 test methods, 456 assertions) |
 
 ## Summary by area
 
@@ -24,7 +24,7 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 | Owner confirm / reject | 4 | 4 | 0 |
 | Admin actions | 6 | 6 | 0 |
 | Permissions | 19 | 19 | 0 |
-| Modem Pay (test mode) | 14 | 14 | 0 |
+| Modem Pay (test mode) | 16 | 16 | 0 |
 | Speed | 6 | 6 | 0 |
 | Site | 2 | 2 | 0 |
 
@@ -128,16 +128,18 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 | **MP-02**<br>`ModemPayTest::test_online_payment_is_off_without_a_test_key_and_live_keys_are_refused` | No key or a live key | Online option hidden and the endpoint answers 404; Modem Pay never called. | As expected. (8 assertions) | Pass |
 | **MP-03**<br>`ModemPayTest::test_online_amount_must_be_at_least_the_modem_pay_minimum` | Minimum amount | D5 and a missing amount refused ("at least D10"). | As expected. (7 assertions) | Pass |
 | **MP-04**<br>`ModemPayTest::test_if_modem_pay_fails_no_donation_is_left_behind` | Modem Pay refuses the payment | 502; no donation left. | As expected. (2 assertions) | Pass |
-| **MP-05**<br>`ModemPayTest::test_a_checkout_link_outside_modem_pay_is_refused` | Checkout link not on modempay.com | 502; donor is not sent there; no donation left. | As expected. (2 assertions) | Pass |
-| **MP-06**<br>`ModemPayTest::test_a_webhook_with_a_bad_signature_changes_nothing` | Webhook with a bad signature | Wrong secret, empty, non-hex and a changed body all get 400; donation stays pending; nothing recorded. | As expected. (8 assertions) | Pass |
-| **MP-07**<br>`ModemPayTest::test_the_webhook_refuses_everything_until_its_secret_is_set` | Webhook before the secret is set | 503; donation stays pending. | As expected. (3 assertions) | Pass |
-| **MP-08**<br>`ModemPayTest::test_a_successful_charge_confirms_the_donation` | Successful charge | Donation confirmed by "system" with Modem Pay's reference as transaction ID; counted in the total; logged. | As expected. (13 assertions) | Pass |
-| **MP-09**<br>`ModemPayTest::test_a_duplicate_webhook_is_handled_only_once` | Same webhook delivered three times | First confirms; the next two answer "duplicate"; one event row, two history lines, D450 counted once. | As expected. (10 assertions) | Pass |
-| **MP-10**<br>`ModemPayTest::test_a_failed_payment_does_not_confirm_and_an_expired_one_is_rejected` | Failed, then expired payment | Failed charge leaves it pending; expiry rejects it; a late success cannot revive it; nothing counted. | As expected. (12 assertions) | Pass |
-| **MP-11**<br>`ModemPayTest::test_a_wrong_amount_live_payment_or_unknown_reference_never_confirms` | Wrong amount, wrong currency, live-mode event, guessed reference | None of them confirms; donation stays pending. | As expected. (7 assertions) | Pass |
-| **MP-12**<br>`ModemPayTest::test_the_webhook_never_touches_manual_wallet_donations` | Webhook naming a wallet donation | Ignored; wallet donation stays pending for the owner. | As expected. (4 assertions) | Pass |
-| **MP-13**<br>`ModemPayTest::test_owners_confirm_wallet_transfers_but_not_online_payments` | Owner flow kept | Owner's waiting list shows only the wallet donation; confirming the online one gives 409; the wallet one can be confirmed. | As expected. (9 assertions) | Pass |
-| **MP-14**<br>`ModemPayTest::test_returning_from_checkout_only_redirects_and_changes_nothing` | Return from checkout | Redirects to the fund page (done/cancelled); unknown result 404; status unchanged. | As expected. (7 assertions) | Pass |
+| **MP-05**<br>`ModemPayTest::test_if_modem_pay_cannot_be_reached_no_donation_is_left_behind` | Modem Pay unreachable (connection timeout) | 502 with "Online payment is not available right now…"; no donation left. | As expected. (3 assertions) | Pass |
+| **MP-06**<br>`ModemPayTest::test_modem_pays_reason_for_refusing_is_logged` | Modem Pay refuses with a reason (key without payments:write) | 502; the log records HTTP 403 and Modem Pay's reason; no donation left. | As expected. (3 assertions) | Pass |
+| **MP-07**<br>`ModemPayTest::test_a_checkout_link_outside_modem_pay_is_refused` | Checkout link not on modempay.com | 502; donor is not sent there; no donation left. | As expected. (2 assertions) | Pass |
+| **MP-08**<br>`ModemPayTest::test_a_webhook_with_a_bad_signature_changes_nothing` | Webhook with a bad signature | Wrong secret, empty, non-hex and a changed body all get 400; donation stays pending; nothing recorded. | As expected. (8 assertions) | Pass |
+| **MP-09**<br>`ModemPayTest::test_the_webhook_refuses_everything_until_its_secret_is_set` | Webhook before the secret is set | 503; donation stays pending. | As expected. (3 assertions) | Pass |
+| **MP-10**<br>`ModemPayTest::test_a_successful_charge_confirms_the_donation` | Successful charge | Donation confirmed by "system" with Modem Pay's reference as transaction ID; counted in the total; logged. | As expected. (13 assertions) | Pass |
+| **MP-11**<br>`ModemPayTest::test_a_duplicate_webhook_is_handled_only_once` | Same webhook delivered three times | First confirms; the next two answer "duplicate"; one event row, two history lines, D450 counted once. | As expected. (10 assertions) | Pass |
+| **MP-12**<br>`ModemPayTest::test_a_failed_payment_does_not_confirm_and_an_expired_one_is_rejected` | Failed, then expired payment | Failed charge leaves it pending; expiry rejects it; a late success cannot revive it; nothing counted. | As expected. (12 assertions) | Pass |
+| **MP-13**<br>`ModemPayTest::test_a_wrong_amount_live_payment_or_unknown_reference_never_confirms` | Wrong amount, wrong currency, live-mode event, guessed reference | None of them confirms; donation stays pending. | As expected. (7 assertions) | Pass |
+| **MP-14**<br>`ModemPayTest::test_the_webhook_never_touches_manual_wallet_donations` | Webhook naming a wallet donation | Ignored; wallet donation stays pending for the owner. | As expected. (4 assertions) | Pass |
+| **MP-15**<br>`ModemPayTest::test_owners_confirm_wallet_transfers_but_not_online_payments` | Owner flow kept | Owner's waiting list shows only the wallet donation; confirming the online one gives 409; the wallet one can be confirmed. | As expected. (9 assertions) | Pass |
+| **MP-16**<br>`ModemPayTest::test_returning_from_checkout_only_redirects_and_changes_nothing` | Return from checkout | Redirects to the fund page (done/cancelled); unknown result 404; status unchanged. | As expected. (7 assertions) | Pass |
 
 ### Speed
 
@@ -169,12 +171,15 @@ Real failures met while building and testing, in the order they happened.
 | D4 | `ModemPayTest::test_a_successful_charge_confirms_the_donation` | Expected the last history entry to be by "system", got "donor". | Test bug: the history relation is already sorted oldest first, so `latest('id')->first()` returned the first entry. | Test changed to take the last entry. | 93 of 93 passed. |
 | D5 | Recording the examples for `docs/API.md` | The admin user page showed the payment method of an online donation as "—" instead of "Modem Pay". | `Admin/UserController` looked labels up only among the wallet methods. | Uses the shared `DonationView::methodLabel()`; an assertion was added to `ModemPayTest`. | All tests passed (commit d91020c). |
 | D6 | Test run on 2026-12-03 | 71 database tests stopped again with "Access denied for user 'crowdfund'@'localhost' to database 'crowdfund_test'"; the 22 tests without a database passed. | `.env` was switched from the MySQL `root` user back to `crowdfund`, which had no rights on `crowdfund_test`. A first grant made in MySQL Workbench did not reach the `crowdfund`@`localhost` account the app uses (`SHOW GRANTS` from the app's connection showed only the `crowdfund` database). | Access granted to `crowdfund`@`localhost` on `crowdfund_test` only, in MySQL Workbench. `scripts/setup-test-db.sh` was changed to just check this access (no root, sudo or password), printing the SQL an admin must run if it is missing. | `setup-test-db.sh` printed OK; the full run above passed. |
+| D7 | First real Modem Pay test payment (2026-12-03, about 20:02 UTC) | "Pay online" failed: Modem Pay refused to create the payment with HTTP 403, so the donor was told online payment was not available. No donation was left behind. | The Modem Pay test secret key was a restricted key without the `payments:write` permission (Modem Pay's own reply, once the app logged it). | The key was given `payments:write` in the Modem Pay dashboard. The app now logs Modem Pay's reason when it refuses a payment, with keys stripped (commit a7fca27). | A payment-creation check with the key on 2026-12-04 returned HTTP 201; the new test for the logged reason passes. |
+| D8 | Real test payment attempts during unstable internet (2026-12-03, 20:09 UTC) | The connection to api.modempay.com timed out; the donor got a server error (500) and two donations were left Pending without a Modem Pay payment. | A connection timeout raises a different exception from a refusal, and the code did not catch it. | Timeouts and DNS failures now give the same clean failure; the controller removes the donation on any failure; new test; the two stuck test donations were deleted (commit a7fca27). | The new test passes; two later real attempts that hit a DNS timeout (21:31 and 21:32 UTC) failed cleanly and left no donation. |
+| D9 | Real test payment, donation #38 (2026-12-04) | Modem Pay reported the payment successful (13:43 UTC), but every webhook delivery was refused with 400 "Invalid signature", so the donation stayed Pending. | The running `php artisan serve --no-reload` had been started before the webhook secret in `.env` was updated, and kept the old secret (the secrets' fingerprints differed). The signing method itself matched Modem Pay's documentation and SDK. | The server was restarted. The README now says to restart after changing `.env`, and refused webhooks are logged with the reason, without secrets (commits 9f373f5, 40eaf65). | The resent webhook was accepted at 14:27:47 UTC: donation #38 was confirmed by "system" with Modem Pay's reference, and the fund total updated. |
 
 ## What these tests do not cover
 
 - The React pages are not covered by automated tests. They were checked by hand and with headless Chromium scripts during development (`npm run lint` and `npm run build` pass).
 - Payments themselves: wallet transfers happen outside the site, and the owner confirms them by hand because Wave, AfriMoney and QMoney offer no public way to verify a transaction ID.
-- Modem Pay is tested against a fake of its API that follows its documentation, not against Modem Pay's real test servers.
+- The automated Modem Pay tests use simulated Modem Pay responses. Separately, Modem Pay was tested end-to-end once by hand against Modem Pay's test service (not live) on 4 December 2026: a D100 test payment on fund #2 was confirmed by Modem Pay's signed webhook (see D7 to D9). Failed, cancelled and expired payments have only been tested with simulated responses.
 
 ## Screenshots to add
 

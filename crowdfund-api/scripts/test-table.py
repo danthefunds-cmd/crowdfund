@@ -77,6 +77,8 @@ CASES = OrderedDict([
     (('ModemPayTest', 'test_online_payment_is_off_without_a_test_key_and_live_keys_are_refused'), ('Modem Pay (test mode)', 'No key or a live key', 'Online option hidden and the endpoint answers 404; Modem Pay never called.')),
     (('ModemPayTest', 'test_online_amount_must_be_at_least_the_modem_pay_minimum'), ('Modem Pay (test mode)', 'Minimum amount', 'D5 and a missing amount refused ("at least D10").')),
     (('ModemPayTest', 'test_if_modem_pay_fails_no_donation_is_left_behind'), ('Modem Pay (test mode)', 'Modem Pay refuses the payment', '502; no donation left.')),
+    (('ModemPayTest', 'test_if_modem_pay_cannot_be_reached_no_donation_is_left_behind'), ('Modem Pay (test mode)', 'Modem Pay unreachable (connection timeout)', '502 with "Online payment is not available right now…"; no donation left.')),
+    (('ModemPayTest', 'test_modem_pays_reason_for_refusing_is_logged'), ('Modem Pay (test mode)', 'Modem Pay refuses with a reason (key without payments:write)', '502; the log records HTTP 403 and Modem Pay\'s reason; no donation left.')),
     (('ModemPayTest', 'test_a_checkout_link_outside_modem_pay_is_refused'), ('Modem Pay (test mode)', 'Checkout link not on modempay.com', '502; donor is not sent there; no donation left.')),
     (('ModemPayTest', 'test_a_webhook_with_a_bad_signature_changes_nothing'), ('Modem Pay (test mode)', 'Webhook with a bad signature', 'Wrong secret, empty, non-hex and a changed body all get 400; donation stays pending; nothing recorded.')),
     (('ModemPayTest', 'test_the_webhook_refuses_everything_until_its_secret_is_set'), ('Modem Pay (test mode)', 'Webhook before the secret is set', '503; donation stays pending.')),
@@ -114,6 +116,9 @@ DEFECTS = '''
 | D4 | `ModemPayTest::test_a_successful_charge_confirms_the_donation` | Expected the last history entry to be by "system", got "donor". | Test bug: the history relation is already sorted oldest first, so `latest('id')->first()` returned the first entry. | Test changed to take the last entry. | 93 of 93 passed. |
 | D5 | Recording the examples for `docs/API.md` | The admin user page showed the payment method of an online donation as "—" instead of "Modem Pay". | `Admin/UserController` looked labels up only among the wallet methods. | Uses the shared `DonationView::methodLabel()`; an assertion was added to `ModemPayTest`. | All tests passed (commit d91020c). |
 | D6 | Test run on 2026-12-03 | 71 database tests stopped again with "Access denied for user 'crowdfund'@'localhost' to database 'crowdfund_test'"; the 22 tests without a database passed. | `.env` was switched from the MySQL `root` user back to `crowdfund`, which had no rights on `crowdfund_test`. A first grant made in MySQL Workbench did not reach the `crowdfund`@`localhost` account the app uses (`SHOW GRANTS` from the app's connection showed only the `crowdfund` database). | Access granted to `crowdfund`@`localhost` on `crowdfund_test` only, in MySQL Workbench. `scripts/setup-test-db.sh` was changed to just check this access (no root, sudo or password), printing the SQL an admin must run if it is missing. | `setup-test-db.sh` printed OK; the full run above passed. |
+| D7 | First real Modem Pay test payment (2026-12-03, about 20:02 UTC) | "Pay online" failed: Modem Pay refused to create the payment with HTTP 403, so the donor was told online payment was not available. No donation was left behind. | The Modem Pay test secret key was a restricted key without the `payments:write` permission (Modem Pay's own reply, once the app logged it). | The key was given `payments:write` in the Modem Pay dashboard. The app now logs Modem Pay's reason when it refuses a payment, with keys stripped (commit a7fca27). | A payment-creation check with the key on 2026-12-04 returned HTTP 201; the new test for the logged reason passes. |
+| D8 | Real test payment attempts during unstable internet (2026-12-03, 20:09 UTC) | The connection to api.modempay.com timed out; the donor got a server error (500) and two donations were left Pending without a Modem Pay payment. | A connection timeout raises a different exception from a refusal, and the code did not catch it. | Timeouts and DNS failures now give the same clean failure; the controller removes the donation on any failure; new test; the two stuck test donations were deleted (commit a7fca27). | The new test passes; two later real attempts that hit a DNS timeout (21:31 and 21:32 UTC) failed cleanly and left no donation. |
+| D9 | Real test payment, donation #38 (2026-12-04) | Modem Pay reported the payment successful (13:43 UTC), but every webhook delivery was refused with 400 "Invalid signature", so the donation stayed Pending. | The running `php artisan serve --no-reload` had been started before the webhook secret in `.env` was updated, and kept the old secret (the secrets' fingerprints differed). The signing method itself matched Modem Pay's documentation and SDK. | The server was restarted. The README now says to restart after changing `.env`, and refused webhooks are logged with the reason, without secrets (commits 9f373f5, 40eaf65). | The resent webhook was accepted at 14:27:47 UTC: donation #38 was confirmed by "system" with Modem Pay's reference, and the fund total updated. |
 '''
 
 SCREENSHOTS = '''
@@ -182,7 +187,7 @@ def main(junit_path: str, out_path: str) -> None:
     out.append(f'| Command | `php artisan test --log-junit junit.xml` in `crowdfund-api` |')
     out.append(f'| Environment | PHP {php}, Laravel 13, MySQL 8.4, {platform.system()} |')
     out.append('| Database | `crowdfund_test` only (forced in `phpunit.xml`; `tests/TestCase.php` refuses any database not ending in `_test`), rebuilt for every run |')
-    out.append('| Outside services | None: Modem Pay is faked and real HTTP calls are blocked; test keys are made up |')
+    out.append('| Outside services | None in the automated tests: Modem Pay is simulated (faked from its documentation), real HTTP calls are blocked and test keys are made up |')
     out.append(f'| Result | **{total_passed} of {total_cases} test cases passed** ({len(results)} test methods, {total_assert} assertions) |')
     out.append('')
     if not_run:
@@ -220,7 +225,7 @@ def main(junit_path: str, out_path: str) -> None:
     out.append('## What these tests do not cover\n')
     out.append('- The React pages are not covered by automated tests. They were checked by hand and with headless Chromium scripts during development (`npm run lint` and `npm run build` pass).')
     out.append('- Payments themselves: wallet transfers happen outside the site, and the owner confirms them by hand because Wave, AfriMoney and QMoney offer no public way to verify a transaction ID.')
-    out.append('- Modem Pay is tested against a fake of its API that follows its documentation, not against Modem Pay\'s real test servers.\n')
+    out.append('- The automated Modem Pay tests use simulated Modem Pay responses. Separately, Modem Pay was tested end-to-end once by hand against Modem Pay\'s test service (not live) on 4 December 2026: a D100 test payment on fund #2 was confirmed by Modem Pay\'s signed webhook (see D7 to D9). Failed, cancelled and expired payments have only been tested with simulated responses.\n')
     out.append('## Screenshots to add\n')
     out.append(SCREENSHOTS)
     open(out_path, 'w').write('\n'.join(out))
