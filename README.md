@@ -1,16 +1,16 @@
 # Crowdfund
 
 A crowdfunding website for The Gambia. People start a fund for a medical bill, school fees,
-an emergency or a community project. Donors give in one of two ways:
+an emergency or a community project. Donors give with **one main button, "Pay with mobile money"**:
 
-1. **Pay online (Modem Pay)**, the first and default choice on every live fund: the donor picks a fund
-   and an amount, taps Pay and pays on Modem Pay's page. The donation is confirmed automatically by
-   Modem Pay's signed webhook. This runs in **test mode** only (no real money); the money is recorded
-   per fund and the admin records **simulated payouts** to the owner.
-2. **Mobile money to the owner's own number** (Wave, AfriMoney or QMoney), then entering the
-   transaction details on the site. Such a donation stays **Pending** until the fund owner sees the money
-   in their wallet and confirms it. The wallets offer no public way to check a payment, so these
-   transaction IDs are verified by hand by the owner (or an admin).
+- They pick a fund and an amount, tap the button, and choose **Wave, AfriMoney or QMoney on Modem Pay's
+  page**; the site doesn't show the wallets as separate choices. The donation is confirmed automatically
+  by Modem Pay's signed webhook. This runs in **test mode** only (no real money); the money is recorded
+  per fund and the admin records **simulated payouts** to the owner's **payout number**.
+- As a backup, a small **"Other ways to pay"** link (closed by default) lets a donor send money themselves
+  to the owner's own number and enter the transaction details on the site. Such a donation stays
+  **Pending** until the owner sees the money in their wallet and confirms it. The wallets offer no public
+  way to check a payment, so these transaction IDs are verified by hand by the owner (or an admin).
 
 Only **Confirmed** donations count toward a fund's total.
 
@@ -29,21 +29,23 @@ Only **Confirmed** donations count toward a fund's total.
 
 ## Features
 
-- Browse and search funds by category; fund pages with progress, recent confirmed donations and the owner's payment numbers.
-- Accounts (register, log in), profile, and the user's own Wave / AfriMoney / QMoney numbers.
+- Browse and search funds by category; fund pages with progress, recent confirmed donations and one "Pay with mobile money" button.
+- Accounts (register, log in), profile, and the user's own **payout numbers** (Wave, AfriMoney or QMoney) on My account.
   Gambian numbers are checked on the server and in the browser: 9 digits starting 87 (Africell),
   83 (QCell) or 86 (Comium), or 7-digit Gamcel numbers starting 9. AfriMoney needs an 87 number,
   QMoney an 83 number. Old 7-digit numbers are refused with "Use the new 9-digit number, e.g. 87 XXX XXXX".
 - Start a fund (title, category, goal, story, optional photo). New funds wait for admin approval.
-- Donate: amount, method, transaction ID, the wallet number paid from and the payment time,
-  with an optional payment screenshot. A transaction ID can be used only once across all donations.
+- Backup ("Other ways to pay"): send money to the owner's own number, then record the amount, transaction ID,
+  the number paid from and the payment time, with an optional screenshot. A transaction ID can be used only
+  once across all donations.
 - Owners: **My funds** with "Donations waiting for you" (Confirm / Reject). Donors: **My donations**.
 - Every donation status change is logged (who, when, old and new status).
 - Report a fund. Admin area: overview, users (suspend), funds (approve / hide / show),
   donations, optional tips, reports.
-- **Pay online with Modem Pay** (test mode only), first and default on every live fund page and in the home
-  page's Donate card, also for funds whose owner has no wallet number. The donor never sees a number:
-  tapping Pay goes straight to Modem Pay's page ([details below](#modem-pay-optional-test-mode-only)).
+- **Pay with mobile money** (Modem Pay, test mode only): the one main button on every live fund page, in the
+  donate sheet and in the home page's Donate card, also for funds whose owner has no payout number. The donor
+  never sees a number: tapping Pay goes straight to Modem Pay's page, where they choose Wave, AfriMoney or
+  QMoney ([details below](#modem-pay-optional-test-mode-only)).
 - **Payouts**: per fund, money collected online, paid out to the owner and the balance. The admin records
   payouts on the admin **Payouts** page; owners see the figures on **My funds**. In test mode payouts are
   simulated: no money moves.
@@ -225,13 +227,14 @@ kill %1
 
 ## Modem Pay (optional, test mode only)
 
-**Pay online (Modem Pay)** is the first and default way to give on every live fund page, in the donate
-sheet and in the home page's Donate card, including funds whose owner has saved no wallet number. The
-donor picks a fund and an amount and taps Pay; the site creates a Modem Pay payment intent and sends
-them straight to Modem Pay's checkout page. They never type or see the owner's number. The donation stays
+**Pay with mobile money** is the one main payment button on every live fund page, in the donate sheet and
+in the home page's Donate card, including funds whose owner has saved no payout number. The donor picks a
+fund and an amount and taps Pay; the site creates a Modem Pay payment intent and sends them straight to
+Modem Pay's checkout page, where they choose Wave, AfriMoney or QMoney. They never type or see the owner's
+number. Sending money to the owner's own number is only a backup, under a closed "Other ways to pay" link. The donation stays
 **Pending** until Modem Pay's signed webhook reports `charge.succeeded` for the right amount; then
 it is confirmed automatically (logged as "system"). A failed charge leaves it Pending; a
-cancelled or expired payment rejects it. Wallet transfers still need the fund owner to confirm.
+cancelled or expired payment rejects it. Money sent to the owner's own number still needs the owner to confirm.
 
 It is **test mode only**: it turns on only when `MODEMPAY_SECRET_KEY` is a test key (`sk_test_...`),
 and the webhook ignores live-mode events. In test mode no real money moves, but confirmed test
