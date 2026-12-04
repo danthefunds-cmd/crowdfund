@@ -4,12 +4,12 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 
 | | |
 |---|---|
-| Run | 2026-12-04 14:33 UTC |
+| Run | 2026-12-04 21:17 UTC |
 | Command | `php artisan test --log-junit junit.xml` in `crowdfund-api` |
 | Environment | PHP 8.5.4, Laravel 13, MySQL 8.4, Linux |
 | Database | `crowdfund_test` only (forced in `phpunit.xml`; `tests/TestCase.php` refuses any database not ending in `_test`), rebuilt for every run |
 | Outside services | None in the automated tests: Modem Pay is simulated (faked from its documentation), real HTTP calls are blocked and test keys are made up |
-| Result | **95 of 95 test cases passed** (69 test methods, 456 assertions) |
+| Result | **102 of 102 test cases passed** (76 test methods, 508 assertions) |
 
 ## Summary by area
 
@@ -24,7 +24,8 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 | Owner confirm / reject | 4 | 4 | 0 |
 | Admin actions | 6 | 6 | 0 |
 | Permissions | 19 | 19 | 0 |
-| Modem Pay (test mode) | 16 | 16 | 0 |
+| Modem Pay (test mode) | 17 | 17 | 0 |
+| Payouts (simulated) | 6 | 6 | 0 |
 | Speed | 6 | 6 | 0 |
 | Site | 2 | 2 | 0 |
 
@@ -125,21 +126,33 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 | Test Case | Functionality | Expected Result | Actual Result | Status |
 |---|---|---|---|---|
 | **MP-01**<br>`ModemPayTest::test_pay_online_creates_a_pending_donation_and_returns_the_checkout_link` | Pay online | Pending donation created; Modem Pay called with the secret key, amount, GMD and our metadata; checkout link returned; nothing counted yet. | As expected. (11 assertions) | Pass |
-| **MP-02**<br>`ModemPayTest::test_online_payment_is_off_without_a_test_key_and_live_keys_are_refused` | No key or a live key | Online option hidden and the endpoint answers 404; Modem Pay never called. | As expected. (8 assertions) | Pass |
-| **MP-03**<br>`ModemPayTest::test_online_amount_must_be_at_least_the_modem_pay_minimum` | Minimum amount | D5 and a missing amount refused ("at least D10"). | As expected. (7 assertions) | Pass |
-| **MP-04**<br>`ModemPayTest::test_if_modem_pay_fails_no_donation_is_left_behind` | Modem Pay refuses the payment | 502; no donation left. | As expected. (2 assertions) | Pass |
-| **MP-05**<br>`ModemPayTest::test_if_modem_pay_cannot_be_reached_no_donation_is_left_behind` | Modem Pay unreachable (connection timeout) | 502 with "Online payment is not available right now…"; no donation left. | As expected. (3 assertions) | Pass |
-| **MP-06**<br>`ModemPayTest::test_modem_pays_reason_for_refusing_is_logged` | Modem Pay refuses with a reason (key without payments:write) | 502; the log records HTTP 403 and Modem Pay's reason; no donation left. | As expected. (3 assertions) | Pass |
-| **MP-07**<br>`ModemPayTest::test_a_checkout_link_outside_modem_pay_is_refused` | Checkout link not on modempay.com | 502; donor is not sent there; no donation left. | As expected. (2 assertions) | Pass |
-| **MP-08**<br>`ModemPayTest::test_a_webhook_with_a_bad_signature_changes_nothing` | Webhook with a bad signature | Wrong secret, empty, non-hex and a changed body all get 400; donation stays pending; nothing recorded. | As expected. (8 assertions) | Pass |
-| **MP-09**<br>`ModemPayTest::test_the_webhook_refuses_everything_until_its_secret_is_set` | Webhook before the secret is set | 503; donation stays pending. | As expected. (3 assertions) | Pass |
-| **MP-10**<br>`ModemPayTest::test_a_successful_charge_confirms_the_donation` | Successful charge | Donation confirmed by "system" with Modem Pay's reference as transaction ID; counted in the total; logged. | As expected. (13 assertions) | Pass |
-| **MP-11**<br>`ModemPayTest::test_a_duplicate_webhook_is_handled_only_once` | Same webhook delivered three times | First confirms; the next two answer "duplicate"; one event row, two history lines, D450 counted once. | As expected. (10 assertions) | Pass |
-| **MP-12**<br>`ModemPayTest::test_a_failed_payment_does_not_confirm_and_an_expired_one_is_rejected` | Failed, then expired payment | Failed charge leaves it pending; expiry rejects it; a late success cannot revive it; nothing counted. | As expected. (12 assertions) | Pass |
-| **MP-13**<br>`ModemPayTest::test_a_wrong_amount_live_payment_or_unknown_reference_never_confirms` | Wrong amount, wrong currency, live-mode event, guessed reference | None of them confirms; donation stays pending. | As expected. (7 assertions) | Pass |
-| **MP-14**<br>`ModemPayTest::test_the_webhook_never_touches_manual_wallet_donations` | Webhook naming a wallet donation | Ignored; wallet donation stays pending for the owner. | As expected. (4 assertions) | Pass |
-| **MP-15**<br>`ModemPayTest::test_owners_confirm_wallet_transfers_but_not_online_payments` | Owner flow kept | Owner's waiting list shows only the wallet donation; confirming the online one gives 409; the wallet one can be confirmed. | As expected. (9 assertions) | Pass |
-| **MP-16**<br>`ModemPayTest::test_returning_from_checkout_only_redirects_and_changes_nothing` | Return from checkout | Redirects to the fund page (done/cancelled); unknown result 404; status unchanged. | As expected. (7 assertions) | Pass |
+| **MP-02**<br>`ModemPayTest::test_funds_whose_owner_has_no_wallet_number_still_take_online_donations` | Fund whose owner has no wallet number | The fund offers online payment, and an online donation is created with a checkout link and no number shown. | As expected. (5 assertions) | Pass |
+| **MP-03**<br>`ModemPayTest::test_online_payment_is_off_without_a_test_key_and_live_keys_are_refused` | No key or a live key | Online option hidden and the endpoint answers 404; Modem Pay never called. | As expected. (8 assertions) | Pass |
+| **MP-04**<br>`ModemPayTest::test_online_amount_must_be_at_least_the_modem_pay_minimum` | Minimum amount | D5 and a missing amount refused ("at least D10"). | As expected. (7 assertions) | Pass |
+| **MP-05**<br>`ModemPayTest::test_if_modem_pay_fails_no_donation_is_left_behind` | Modem Pay refuses the payment | 502; no donation left. | As expected. (2 assertions) | Pass |
+| **MP-06**<br>`ModemPayTest::test_if_modem_pay_cannot_be_reached_no_donation_is_left_behind` | Modem Pay unreachable (connection timeout) | 502 with "Online payment is not available right now…"; no donation left. | As expected. (3 assertions) | Pass |
+| **MP-07**<br>`ModemPayTest::test_modem_pays_reason_for_refusing_is_logged` | Modem Pay refuses with a reason (key without payments:write) | 502; the log records HTTP 403 and Modem Pay's reason; no donation left. | As expected. (3 assertions) | Pass |
+| **MP-08**<br>`ModemPayTest::test_a_checkout_link_outside_modem_pay_is_refused` | Checkout link not on modempay.com | 502; donor is not sent there; no donation left. | As expected. (2 assertions) | Pass |
+| **MP-09**<br>`ModemPayTest::test_a_webhook_with_a_bad_signature_changes_nothing` | Webhook with a bad signature | Wrong secret, empty, non-hex and a changed body all get 400; donation stays pending; nothing recorded. | As expected. (8 assertions) | Pass |
+| **MP-10**<br>`ModemPayTest::test_the_webhook_refuses_everything_until_its_secret_is_set` | Webhook before the secret is set | 503; donation stays pending. | As expected. (3 assertions) | Pass |
+| **MP-11**<br>`ModemPayTest::test_a_successful_charge_confirms_the_donation` | Successful charge | Donation confirmed by "system" with Modem Pay's reference as transaction ID; counted in the total; logged. | As expected. (13 assertions) | Pass |
+| **MP-12**<br>`ModemPayTest::test_a_duplicate_webhook_is_handled_only_once` | Same webhook delivered three times | First confirms; the next two answer "duplicate"; one event row, two history lines, D450 counted once. | As expected. (10 assertions) | Pass |
+| **MP-13**<br>`ModemPayTest::test_a_failed_payment_does_not_confirm_and_an_expired_one_is_rejected` | Failed, then expired payment | Failed charge leaves it pending; expiry rejects it; a late success cannot revive it; nothing counted. | As expected. (12 assertions) | Pass |
+| **MP-14**<br>`ModemPayTest::test_a_wrong_amount_live_payment_or_unknown_reference_never_confirms` | Wrong amount, wrong currency, live-mode event, guessed reference | None of them confirms; donation stays pending. | As expected. (7 assertions) | Pass |
+| **MP-15**<br>`ModemPayTest::test_the_webhook_never_touches_manual_wallet_donations` | Webhook naming a wallet donation | Ignored; wallet donation stays pending for the owner. | As expected. (4 assertions) | Pass |
+| **MP-16**<br>`ModemPayTest::test_owners_confirm_wallet_transfers_but_not_online_payments` | Owner flow kept | Owner's waiting list shows only the wallet donation; confirming the online one gives 409; the wallet one can be confirmed. | As expected. (9 assertions) | Pass |
+| **MP-17**<br>`ModemPayTest::test_returning_from_checkout_only_redirects_and_changes_nothing` | Return from checkout | Redirects to the fund page (done/cancelled); unknown result 404; status unchanged. | As expected. (7 assertions) | Pass |
+
+### Payouts (simulated)
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **PAY-01**<br>`PayoutTest::test_only_confirmed_online_donations_count_as_collected` | Collected online | Only confirmed Modem Pay donations count (D500); pending, rejected and wallet donations do not. | As expected. (7 assertions) | Pass |
+| **PAY-02**<br>`PayoutTest::test_admin_records_a_simulated_payout_and_the_balance_drops` | Admin records a payout | 201; payout marked simulated and recorded by the admin; paid out D300, balance D200; message says no money was moved. | As expected. (11 assertions) | Pass |
+| **PAY-03**<br>`PayoutTest::test_a_payout_cannot_exceed_the_balance` | Payout larger than the balance | Refused ("at most D100.00"); a fund with no online money can't be paid out. | As expected. (8 assertions) | Pass |
+| **PAY-04**<br>`PayoutTest::test_payout_amount_is_validated` | Payout validation | Missing, zero, negative and non-numeric amounts and a note over 255 characters are refused; nothing recorded. | As expected. (11 assertions) | Pass |
+| **PAY-05**<br>`PayoutTest::test_only_admins_can_see_or_record_payouts` | Who may see or record payouts | Guest 401; a normal user, even the fund's owner, 403; nothing recorded. | As expected. (5 assertions) | Pass |
+| **PAY-06**<br>`PayoutTest::test_the_owner_sees_collected_paid_out_and_balance_in_my_funds` | Owner view | My funds shows D500 collected online, D150 paid out, D350 balance. | As expected. (5 assertions) | Pass |
 
 ### Speed
 
@@ -159,6 +172,55 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 | **SITE-01**<br>`ExampleTest::test_the_application_returns_a_successful_response` | Home page | GET / answers 200. | As expected. (1 assertions) | Pass |
 | **SITE-02**<br>`ExampleTest::test_that_true_is_true` | Test runner works (Laravel's sample unit test) | Passes. | As expected. (1 assertions) | Pass |
 
+## Browser check (desktop and phone)
+
+A real browser (headless Chromium) driven by `crowdfund-ui/scripts/browser-check.mjs` against a copy of the app on the test database, at desktop (1280×900) and phone (390×844, touch) sizes. The online steps make real Modem Pay **test-mode** payment intents and check the redirect to Modem Pay's checkout. Run: 2026-12-04 21:12 UTC. **Result: 42 of 42 checks passed.**
+
+| Test Case | Functionality | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| **UI-01** | Desktop | fund without wallet numbers shows "Pay with" with Pay online only | As expected. | Pass |
+| **UI-02** | Desktop | fund page: no sideways scroll | As expected. | Pass |
+| **UI-03** | Desktop | sheet: Pay online is first and selected by default | As expected. | Pass |
+| **UI-04** | Desktop | sheet: button reads "Pay D100 online" | As expected. | Pass |
+| **UI-05** | Desktop | sheet: no wallet number shown to the donor | As expected. | Pass |
+| **UI-06** | Desktop | sheet: no sideways scroll | As expected. | Pass |
+| **UI-07** | Desktop | sheet: tapping Pay redirects to Modem Pay checkout | As expected. | Pass |
+| **UI-08** | Desktop | fund with Wave: Pay online first, Wave second | As expected. | Pass |
+| **UI-09** | Desktop | home card: fund without wallet numbers can take donations (Pay enabled) | As expected. | Pass |
+| **UI-10** | Desktop | home card: Pay online is first and the default | As expected. | Pass |
+| **UI-11** | Desktop | home card: button reads "Pay D250", no number shown | As expected. | Pass |
+| **UI-12** | Desktop | home page: no sideways scroll | As expected. | Pass |
+| **UI-13** | Desktop | home card: tapping Pay redirects to Modem Pay checkout | As expected. | Pass |
+| **UI-14** | Desktop | home card: Wave still works and shows the owner's number | As expected. | Pass |
+| **UI-15** | Desktop | home card -> sheet: Wave preselected, Pay online still listed first | As expected. | Pass |
+| **UI-16** | Desktop | home card: Wave opens the transfer step with the owner's number | As expected. | Pass |
+| **UI-17** | Desktop | admin: payout recorded, paid out up D200 and balance down D200 | As expected. | Pass |
+| **UI-18** | Desktop | admin: page says payouts are simulated and real ones need a business account and identity checks | As expected. | Pass |
+| **UI-19** | Desktop | admin payouts: no sideways scroll | As expected. | Pass |
+| **UI-20** | Desktop | owner: My funds shows collected online, paid out and balance | As expected. | Pass |
+| **UI-21** | Desktop | my funds: no sideways scroll | As expected. | Pass |
+| **UI-22** | Phone | fund without wallet numbers shows "Pay with" with Pay online only | As expected. | Pass |
+| **UI-23** | Phone | fund page: no sideways scroll | As expected. | Pass |
+| **UI-24** | Phone | sheet: Pay online is first and selected by default | As expected. | Pass |
+| **UI-25** | Phone | sheet: button reads "Pay D100 online" | As expected. | Pass |
+| **UI-26** | Phone | sheet: no wallet number shown to the donor | As expected. | Pass |
+| **UI-27** | Phone | sheet: no sideways scroll | As expected. | Pass |
+| **UI-28** | Phone | sheet: tapping Pay redirects to Modem Pay checkout | As expected. | Pass |
+| **UI-29** | Phone | fund with Wave: Pay online first, Wave second | As expected. | Pass |
+| **UI-30** | Phone | home card: fund without wallet numbers can take donations (Pay enabled) | As expected. | Pass |
+| **UI-31** | Phone | home card: Pay online is first and the default | As expected. | Pass |
+| **UI-32** | Phone | home card: button reads "Pay D250", no number shown | As expected. | Pass |
+| **UI-33** | Phone | home page: no sideways scroll | As expected. | Pass |
+| **UI-34** | Phone | home card: tapping Pay redirects to Modem Pay checkout | As expected. | Pass |
+| **UI-35** | Phone | home card: Wave still works and shows the owner's number | As expected. | Pass |
+| **UI-36** | Phone | home card -> sheet: Wave preselected, Pay online still listed first | As expected. | Pass |
+| **UI-37** | Phone | home card: Wave opens the transfer step with the owner's number | As expected. | Pass |
+| **UI-38** | Phone | admin: payout recorded, paid out up D200 and balance down D200 | As expected. | Pass |
+| **UI-39** | Phone | admin: page says payouts are simulated and real ones need a business account and identity checks | As expected. | Pass |
+| **UI-40** | Phone | admin payouts: no sideways scroll | As expected. | Pass |
+| **UI-41** | Phone | owner: My funds shows collected online, paid out and balance | As expected. | Pass |
+| **UI-42** | Phone | my funds: no sideways scroll | As expected. | Pass |
+
 ## Problems found, fixes and retests
 
 Real failures met while building and testing, in the order they happened.
@@ -174,11 +236,13 @@ Real failures met while building and testing, in the order they happened.
 | D7 | First real Modem Pay test payment (2026-12-03, about 20:02 UTC) | "Pay online" failed: Modem Pay refused to create the payment with HTTP 403, so the donor was told online payment was not available. No donation was left behind. | The Modem Pay test secret key was a restricted key without the `payments:write` permission (Modem Pay's own reply, once the app logged it). | The key was given `payments:write` in the Modem Pay dashboard. The app now logs Modem Pay's reason when it refuses a payment, with keys stripped (commit a7fca27). | A payment-creation check with the key on 2026-12-04 returned HTTP 201; the new test for the logged reason passes. |
 | D8 | Real test payment attempts during unstable internet (2026-12-03, 20:09 UTC) | The connection to api.modempay.com timed out; the donor got a server error (500) and two donations were left Pending without a Modem Pay payment. | A connection timeout raises a different exception from a refusal, and the code did not catch it. | Timeouts and DNS failures now give the same clean failure; the controller removes the donation on any failure; new test; the two stuck test donations were deleted (commit a7fca27). | The new test passes; two later real attempts that hit a DNS timeout (21:31 and 21:32 UTC) failed cleanly and left no donation. |
 | D9 | Real test payment, donation #38 (2026-12-04) | Modem Pay reported the payment successful (13:43 UTC), but every webhook delivery was refused with 400 "Invalid signature", so the donation stayed Pending. | The running `php artisan serve --no-reload` had been started before the webhook secret in `.env` was updated, and kept the old secret (the secrets' fingerprints differed). The signing method itself matched Modem Pay's documentation and SDK. | The server was restarted. The README now says to restart after changing `.env`, and refused webhooks are logged with the reason, without secrets (commits 9f373f5, 40eaf65). | The resent webhook was accepted at 14:27:47 UTC: donation #38 was confirmed by "system" with Modem Pay's reference, and the fund total updated. |
+| D10 | Browser check of online-first donating (2026-12-04) | The fund page still said "Every donation is confirmed by the organizer, once the money is in their wallet", which is wrong for online payments; About, FAQ, How it works and Terms likewise described only transfers to the organizer. | The text was written before online payment became the first and default way to give. | The fund page, About, FAQ, How it works and Terms now describe both ways to give: online, confirmed by Modem Pay (test mode, payouts simulated), and mobile money to the organizer, who confirms it (commit b09a9e6). | Browser check rerun: 42 of 42 checks passed, and the built site carries the new text. |
 
 ## What these tests do not cover
 
-- The React pages are not covered by automated tests. They were checked by hand and with headless Chromium scripts during development (`npm run lint` and `npm run build` pass).
+- The React pages have no unit tests. The online payment and payout screens are covered by the browser check above (desktop and phone); the other pages were checked by hand and with headless Chromium scripts during development (`npm run lint` and `npm run build` pass).
 - Payments themselves: wallet transfers happen outside the site, and the owner confirms them by hand because Wave, AfriMoney and QMoney offer no public way to verify a transaction ID.
+- Payouts are simulated records: no money is transferred. Real payouts would need a Modem Pay business account and identity checks of fund owners.
 - The automated Modem Pay tests use simulated Modem Pay responses. Separately, Modem Pay was tested end-to-end once by hand against Modem Pay's test service (not live) on 4 December 2026: a D100 test payment on fund #2 was confirmed by Modem Pay's signed webhook (see D7 to D9). Failed, cancelled and expired payments have only been tested with simulated responses.
 
 ## Screenshots to add

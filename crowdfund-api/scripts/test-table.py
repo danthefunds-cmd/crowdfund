@@ -4,7 +4,10 @@ Builds docs/TESTING.md (the test table) from a real PHPUnit run.
 
     cd crowdfund-api
     php artisan test --log-junit /tmp/junit.xml
-    python3 scripts/test-table.py /tmp/junit.xml ../docs/TESTING.md
+    python3 scripts/test-table.py /tmp/junit.xml ../docs/TESTING.md [/tmp/browser-out/results.json]
+
+The optional third file is the results of crowdfund-ui/scripts/browser-check.mjs (a real
+browser run at desktop and phone sizes); its rows are added as a separate section.
 
 "Actual Result" and "Status" come only from the JUnit file. The Functionality
 and Expected Result columns are written below, one entry per test.
@@ -74,6 +77,7 @@ CASES = OrderedDict([
     (('PermissionsTest', 'test_public_pages_need_no_login'), ('Permissions', 'Public pages', 'Fund list, payment methods and stats open without login (200).')),
     # ---- Modem Pay (optional, test mode)
     (('ModemPayTest', 'test_pay_online_creates_a_pending_donation_and_returns_the_checkout_link'), ('Modem Pay (test mode)', 'Pay online', 'Pending donation created; Modem Pay called with the secret key, amount, GMD and our metadata; checkout link returned; nothing counted yet.')),
+    (('ModemPayTest', 'test_funds_whose_owner_has_no_wallet_number_still_take_online_donations'), ('Modem Pay (test mode)', 'Fund whose owner has no wallet number', 'The fund offers online payment, and an online donation is created with a checkout link and no number shown.')),
     (('ModemPayTest', 'test_online_payment_is_off_without_a_test_key_and_live_keys_are_refused'), ('Modem Pay (test mode)', 'No key or a live key', 'Online option hidden and the endpoint answers 404; Modem Pay never called.')),
     (('ModemPayTest', 'test_online_amount_must_be_at_least_the_modem_pay_minimum'), ('Modem Pay (test mode)', 'Minimum amount', 'D5 and a missing amount refused ("at least D10").')),
     (('ModemPayTest', 'test_if_modem_pay_fails_no_donation_is_left_behind'), ('Modem Pay (test mode)', 'Modem Pay refuses the payment', '502; no donation left.')),
@@ -89,6 +93,13 @@ CASES = OrderedDict([
     (('ModemPayTest', 'test_the_webhook_never_touches_manual_wallet_donations'), ('Modem Pay (test mode)', 'Webhook naming a wallet donation', 'Ignored; wallet donation stays pending for the owner.')),
     (('ModemPayTest', 'test_owners_confirm_wallet_transfers_but_not_online_payments'), ('Modem Pay (test mode)', 'Owner flow kept', 'Owner\'s waiting list shows only the wallet donation; confirming the online one gives 409; the wallet one can be confirmed.')),
     (('ModemPayTest', 'test_returning_from_checkout_only_redirects_and_changes_nothing'), ('Modem Pay (test mode)', 'Return from checkout', 'Redirects to the fund page (done/cancelled); unknown result 404; status unchanged.')),
+    # ---- Payouts (simulated)
+    (('PayoutTest', 'test_only_confirmed_online_donations_count_as_collected'), ('Payouts (simulated)', 'Collected online', 'Only confirmed Modem Pay donations count (D500); pending, rejected and wallet donations do not.')),
+    (('PayoutTest', 'test_admin_records_a_simulated_payout_and_the_balance_drops'), ('Payouts (simulated)', 'Admin records a payout', '201; payout marked simulated and recorded by the admin; paid out D300, balance D200; message says no money was moved.')),
+    (('PayoutTest', 'test_a_payout_cannot_exceed_the_balance'), ('Payouts (simulated)', 'Payout larger than the balance', 'Refused ("at most D100.00"); a fund with no online money can\'t be paid out.')),
+    (('PayoutTest', 'test_payout_amount_is_validated'), ('Payouts (simulated)', 'Payout validation', 'Missing, zero, negative and non-numeric amounts and a note over 255 characters are refused; nothing recorded.')),
+    (('PayoutTest', 'test_only_admins_can_see_or_record_payouts'), ('Payouts (simulated)', 'Who may see or record payouts', 'Guest 401; a normal user, even the fund\'s owner, 403; nothing recorded.')),
+    (('PayoutTest', 'test_the_owner_sees_collected_paid_out_and_balance_in_my_funds'), ('Payouts (simulated)', 'Owner view', 'My funds shows D500 collected online, D150 paid out, D350 balance.')),
     # ---- Speed and site
     (('WebpImageTest', 'test_large_photo_is_scaled_to_the_width_and_fits_the_budget'), ('Speed', 'Fund photo compression', 'Large photo becomes WebP at the set width and within the size budget.')),
     (('WebpImageTest', 'test_small_photo_is_not_enlarged'), ('Speed', 'Small photo', 'Kept at its own width (400 px).')),
@@ -101,10 +112,10 @@ CASES = OrderedDict([
 ])
 
 AREA_ORDER = ['Register and log in', 'Phone numbers', 'Start a fund', 'Donate', 'Duplicate transaction ID', 'Repeat donations',
-              'Owner confirm / reject', 'Admin actions', 'Permissions', 'Modem Pay (test mode)', 'Speed', 'Site']
+              'Owner confirm / reject', 'Admin actions', 'Permissions', 'Modem Pay (test mode)', 'Payouts (simulated)', 'Speed', 'Site']
 AREA_PREFIX = {'Register and log in': 'AUTH', 'Phone numbers': 'PHONE', 'Start a fund': 'FUND', 'Donate': 'DON',
                'Duplicate transaction ID': 'DUP', 'Repeat donations': 'REP', 'Owner confirm / reject': 'OWN',
-               'Admin actions': 'ADM', 'Permissions': 'PERM', 'Modem Pay (test mode)': 'MP', 'Speed': 'SPD', 'Site': 'SITE'}
+               'Admin actions': 'ADM', 'Permissions': 'PERM', 'Modem Pay (test mode)': 'MP', 'Payouts (simulated)': 'PAY', 'Speed': 'SPD', 'Site': 'SITE'}
 
 # Real problems found while building and testing, how they were fixed, and the retest.
 DEFECTS = '''
@@ -119,6 +130,7 @@ DEFECTS = '''
 | D7 | First real Modem Pay test payment (2026-12-03, about 20:02 UTC) | "Pay online" failed: Modem Pay refused to create the payment with HTTP 403, so the donor was told online payment was not available. No donation was left behind. | The Modem Pay test secret key was a restricted key without the `payments:write` permission (Modem Pay's own reply, once the app logged it). | The key was given `payments:write` in the Modem Pay dashboard. The app now logs Modem Pay's reason when it refuses a payment, with keys stripped (commit a7fca27). | A payment-creation check with the key on 2026-12-04 returned HTTP 201; the new test for the logged reason passes. |
 | D8 | Real test payment attempts during unstable internet (2026-12-03, 20:09 UTC) | The connection to api.modempay.com timed out; the donor got a server error (500) and two donations were left Pending without a Modem Pay payment. | A connection timeout raises a different exception from a refusal, and the code did not catch it. | Timeouts and DNS failures now give the same clean failure; the controller removes the donation on any failure; new test; the two stuck test donations were deleted (commit a7fca27). | The new test passes; two later real attempts that hit a DNS timeout (21:31 and 21:32 UTC) failed cleanly and left no donation. |
 | D9 | Real test payment, donation #38 (2026-12-04) | Modem Pay reported the payment successful (13:43 UTC), but every webhook delivery was refused with 400 "Invalid signature", so the donation stayed Pending. | The running `php artisan serve --no-reload` had been started before the webhook secret in `.env` was updated, and kept the old secret (the secrets' fingerprints differed). The signing method itself matched Modem Pay's documentation and SDK. | The server was restarted. The README now says to restart after changing `.env`, and refused webhooks are logged with the reason, without secrets (commits 9f373f5, 40eaf65). | The resent webhook was accepted at 14:27:47 UTC: donation #38 was confirmed by "system" with Modem Pay's reference, and the fund total updated. |
+| D10 | Browser check of online-first donating (2026-12-04) | The fund page still said "Every donation is confirmed by the organizer, once the money is in their wallet", which is wrong for online payments; About, FAQ, How it works and Terms likewise described only transfers to the organizer. | The text was written before online payment became the first and default way to give. | The fund page, About, FAQ, How it works and Terms now describe both ways to give: online, confirmed by Modem Pay (test mode, payouts simulated), and mobile money to the organizer, who confirms it (commit b09a9e6). | Browser check rerun: 42 of 42 checks passed, and the built site carries the new text. |
 '''
 
 SCREENSHOTS = '''
@@ -145,7 +157,25 @@ def short(msg: str) -> str:
     return first[:220]
 
 
-def main(junit_path: str, out_path: str) -> None:
+def browser_section(path: str) -> list:
+    import json, os
+    rows = json.load(open(path))
+    when = datetime.fromtimestamp(os.path.getmtime(path), timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+    passed = sum(1 for r in rows if r['ok'])
+    out = ['## Browser check (desktop and phone)\n',
+           f'A real browser (headless Chromium) driven by `crowdfund-ui/scripts/browser-check.mjs` against a copy of the app on '
+           f'the test database, at desktop (1280×900) and phone (390×844, touch) sizes. The online steps make real Modem Pay '
+           f'**test-mode** payment intents and check the redirect to Modem Pay\'s checkout. Run: {when}. '
+           f'**Result: {passed} of {len(rows)} checks passed.**\n',
+           '| Test Case | Functionality | Expected Result | Actual Result | Status |\n|---|---|---|---|---|']
+    for i, r in enumerate(rows, 1):
+        actual = 'As expected.' if r['ok'] else ('Not as expected: ' + str(r.get('detail', ''))[:200]).replace('|', '/')
+        out.append(f"| **UI-{i:02d}** | {r['size'].capitalize()} | {r['name']} | {actual} | {'Pass' if r['ok'] else '**Fail**'} |")
+    out.append('')
+    return out
+
+
+def main(junit_path: str, out_path: str, browser_path: str | None = None) -> None:
     root = ET.parse(junit_path).getroot()
     results = OrderedDict()
     for tc in root.iter('testcase'):
@@ -219,12 +249,16 @@ def main(junit_path: str, out_path: str) -> None:
             out.append(f"| **{tid}**<br>{test_ref} | {func} | {expected} | {actual.replace('|', '/')} | {'Pass' if ok else '**Fail**'} |")
         out.append('')
 
+    if browser_path:
+        out.extend(browser_section(browser_path))
+
     out.append('## Problems found, fixes and retests\n')
     out.append('Real failures met while building and testing, in the order they happened.')
     out.append(DEFECTS)
     out.append('## What these tests do not cover\n')
-    out.append('- The React pages are not covered by automated tests. They were checked by hand and with headless Chromium scripts during development (`npm run lint` and `npm run build` pass).')
+    out.append('- The React pages have no unit tests. The online payment and payout screens are covered by the browser check above (desktop and phone); the other pages were checked by hand and with headless Chromium scripts during development (`npm run lint` and `npm run build` pass).')
     out.append('- Payments themselves: wallet transfers happen outside the site, and the owner confirms them by hand because Wave, AfriMoney and QMoney offer no public way to verify a transaction ID.')
+    out.append('- Payouts are simulated records: no money is transferred. Real payouts would need a Modem Pay business account and identity checks of fund owners.')
     out.append('- The automated Modem Pay tests use simulated Modem Pay responses. Separately, Modem Pay was tested end-to-end once by hand against Modem Pay\'s test service (not live) on 4 December 2026: a D100 test payment on fund #2 was confirmed by Modem Pay\'s signed webhook (see D7 to D9). Failed, cancelled and expired payments have only been tested with simulated responses.\n')
     out.append('## Screenshots to add\n')
     out.append(SCREENSHOTS)
@@ -233,4 +267,4 @@ def main(junit_path: str, out_path: str) -> None:
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
