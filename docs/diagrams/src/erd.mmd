@@ -12,6 +12,8 @@ erDiagram
     campaigns ||--o{ reports : "reported in (fund_id)"
     users ||--o{ reports : "files (user_id)"
     donations |o--o{ payment_webhook_events : "webhook events (donation_id)"
+    campaigns ||--o{ payouts : "paid out (campaign_id)"
+    users |o--o{ payouts : "records payout (recorded_by)"
     users ||..o{ personal_access_tokens : "API tokens (tokenable, no FK)"
     users {
         bigint id PK "bigint unsigned NOT NULL"
@@ -108,6 +110,16 @@ erDiagram
         bigint donation_id FK "bigint unsigned NULL -> donations.id on delete set null"
         varchar outcome "varchar(32) NOT NULL"
         timestamp created_at "timestamp NOT NULL default CURRENT_TIMESTAMP"
+    }
+    payouts {
+        bigint id PK "bigint unsigned NOT NULL"
+        bigint campaign_id FK "bigint unsigned NOT NULL -> campaigns.id on delete cascade"
+        decimal amount "decimal(12,2) NOT NULL"
+        varchar note "varchar(255) NULL"
+        tinyint simulated "tinyint(1) NOT NULL default 1"
+        bigint recorded_by FK "bigint unsigned NULL -> users.id on delete set null"
+        timestamp created_at "timestamp NULL"
+        timestamp updated_at "timestamp NULL"
     }
     personal_access_tokens {
         bigint id PK "bigint unsigned NOT NULL"

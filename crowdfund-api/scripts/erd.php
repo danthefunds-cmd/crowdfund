@@ -19,7 +19,7 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 use Illuminate\Support\Facades\DB;
 
 // Application tables, in drawing order, and Laravel's own support tables.
-$appTables = ['users', 'user_payment_numbers', 'campaigns', 'donations', 'donation_status_changes', 'tips', 'reports', 'payment_webhook_events', 'personal_access_tokens'];
+$appTables = ['users', 'user_payment_numbers', 'campaigns', 'donations', 'donation_status_changes', 'tips', 'reports', 'payment_webhook_events', 'payouts', 'personal_access_tokens'];
 $frameworkTables = ['password_reset_tokens', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs'];
 
 // One label per foreign key ("table.column" => verb shown on the line).
@@ -35,6 +35,8 @@ $fkLabels = [
     'reports.fund_id' => 'reported in',
     'reports.user_id' => 'files',
     'payment_webhook_events.donation_id' => 'webhook events',
+    'payouts.campaign_id' => 'paid out',
+    'payouts.recorded_by' => 'records payout',
 ];
 
 $db = DB::connection();

@@ -90,6 +90,19 @@ classDiagram
         +fund() BelongsTo
         +user() BelongsTo
     }
+    class Payout {
+        +int id
+        +float amount
+        +string? note
+        +bool simulated
+        +campaign() BelongsTo
+        +recorder() BelongsTo
+    }
+    class FundPayouts {
+        <<utility>>
+        +summary(Campaign)$ collected_online, paid_out, balance
+        +forIds(ids)$ array
+    }
     class PaymentWebhookEvent {
         +int id
         +string provider
@@ -155,6 +168,9 @@ classDiagram
     Campaign "1" --> "0..*" Report : reported in
     User "1" --> "0..*" Report : files
     PaymentWebhookEvent "0..*" --> "0..1" Donation : donation()
+    Campaign "1" --> "0..*" Payout : paid out (simulated)
+    User "0..1" --> "0..*" Payout : records
+    FundPayouts ..> Payout : sums
     ModemPay ..> Donation : creates intent for, confirms via webhook
     Donation ..> DonationStatus
     PaymentMethod <|.. ManualTransfer

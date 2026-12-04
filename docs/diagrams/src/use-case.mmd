@@ -11,10 +11,10 @@ flowchart LR
             direction TB
             UC1([Browse and search funds<br/>by category])
             UC2([View a fund and its progress])
-            UC3([Donate: amount, method,<br/>transaction ID, wallet number,<br/>payment time])
+            UC17([Pay online with Modem Pay<br/>first and default, test mode])
+            UC3([Or send mobile money to the owner:<br/>transaction ID, wallet number,<br/>payment time])
             UC4([Attach a payment screenshot])
             UC5([Register / log in])
-            UC17([Pay online with Modem Pay<br/>test mode only])
         end
         subgraph MEM["Registered users"]
             direction TB
@@ -32,6 +32,7 @@ flowchart LR
             UC14([Handle reports])
             UC15([Suspend / unsuspend users])
             UC16([View overview statistics])
+            UC18([Record payouts of online money<br/>simulated in test mode])
         end
     end
 
@@ -43,7 +44,7 @@ flowchart LR
     UC4 -. "«extend»" .-> UC3
     member --- UC6 & UC7 & UC8 & UC9 & UC10 & UC11
     member -. "«generalises» can do<br/>everything a visitor can" .-> guest
-    UC12 & UC13 & UC14 & UC15 & UC16 --- admin
+    UC12 & UC13 & UC14 & UC15 & UC16 & UC18 --- admin
     UC3 -. "donor pays the owner's number" .- wallet
     UC9 -. "owner checks the wallet" .- wallet
     UC17 -. "checkout page + signed webhook<br/>confirms the donation" .- modempay

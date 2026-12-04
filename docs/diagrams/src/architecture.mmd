@@ -11,11 +11,11 @@ flowchart TB
         static["Static files (server.php router)<br/>public/app: built React site<br/>/storage/funds: fund photos<br/>cache headers + gzip + ETag"]
         subgraph LARAVEL["Laravel 13 API: /api/*"]
             mw["Middleware<br/>auth:sanctum · EnsureNotSuspended · EnsureAdmin<br/>throttle · CompressResponse (gzip)"]
-            ctrl["Controllers<br/>Campaign · Donation · IncomingDonation · Account<br/>Auth · Report · Stats · PaymentMethod · Admin\\*<br/>OnlineDonation · ModemPayWebhook"]
-            domain["Models + rules<br/>User · Campaign · Donation · DonationStatusChange<br/>Tip · Report · UserPaymentNumber · PaymentWebhookEvent<br/>PaymentMethods · ModemPay · GambianPhone · WebpImage"]
+            ctrl["Controllers<br/>Campaign · Donation · IncomingDonation · Account<br/>Auth · Report · Stats · PaymentMethod · Admin\\*<br/>OnlineDonation · ModemPayWebhook · Admin\\Payout"]
+            domain["Models + rules<br/>User · Campaign · Donation · DonationStatusChange<br/>Tip · Report · UserPaymentNumber · PaymentWebhookEvent · Payout<br/>PaymentMethods · ModemPay · FundPayouts · GambianPhone · WebpImage"]
         end
         disk["Disks<br/>public: fund photos (WebP 1200/600 px)<br/>private: payment screenshots"]
-        db[("MySQL 'crowdfund'<br/>users · campaigns · donations<br/>donation_status_changes · tips · reports<br/>user_payment_numbers · payment_webhook_events<br/>personal_access_tokens …")]
+        db[("MySQL 'crowdfund'<br/>users · campaigns · donations<br/>donation_status_changes · tips · reports<br/>user_payment_numbers · payment_webhook_events<br/>payouts · personal_access_tokens …")]
     end
 
     modempay["Modem Pay, outside service<br/>(optional, test mode)<br/>api.modempay.com/v1 + hosted checkout"]
