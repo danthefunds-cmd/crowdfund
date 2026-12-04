@@ -136,7 +136,7 @@ const areaBlock = testingMd.split('## Summary by area')[1].split('## Test table'
 for (const m of areaBlock.matchAll(/^\| ([^|]+) \| (\d+) \| (\d+) \| (\d+) \|$/gm)) areaRows.push([m[1].trim(), m[2], m[3], m[4]]);
 const defectRows = [];
 const defBlock = testingMd.split('## Problems found, fixes and retests')[1].split('## What these tests')[0];
-for (const m of defBlock.matchAll(/^\| (D\d) \| (.+?) \| (.+?) \| (.+?) \| (.+?) \| (.+?) \|$/gm)) defectRows.push(m.slice(1, 7));
+for (const m of defBlock.matchAll(/^\| (D\d+) \| (.+?) \| (.+?) \| (.+?) \| (.+?) \| (.+?) \|$/gm)) defectRows.push(m.slice(1, 7));
 if (testRows.length < 60) throw new Error(`Only ${testRows.length} test rows parsed from TESTING.md`);
 
 // ---------------------------------------------------------------------------------------------
@@ -180,12 +180,12 @@ C.push(...numbered([
   'Let the fund owner confirm or reject each donation after checking their wallet; count only confirmed donations; log every status change (who, when, old and new status).',
   'Give admins tools to approve, hide and show funds, review donations and tips, handle reports and suspend users.',
   'Keep the site usable on slow mobile connections (small images, compression, caching).',
-  'Add an optional online payment through Modem Pay in test mode, confirmed only by a signed webhook.',
+  'Offer online payment through Modem Pay (test mode) as the first and default way to give on every live fund and in the home page\'s Donate card, confirmed only by a signed webhook, and keep a payout record per fund (collected online, paid out, balance), with payouts simulated in test mode.',
   'Test every rule above with automated tests on a separate test database, and document the system (API reference, diagrams, test table).',
 ]));
 C.push(H2('1.5 Scope'));
-C.push(P('**In scope:** the React website and the Laravel API described in this report: accounts, funds, wallet donations confirmed by the owner, My funds and My donations, reports, the admin area, optional tips to the platform, and the optional Modem Pay test-mode payment.'));
-C.push(P('**Out of scope:** holding or paying out money (donations go wallet to wallet, outside the system); automatic checking of wallet transaction IDs (no public wallet API is available); Modem Pay live mode; a mobile app; SMS or email notifications; deployment on a permanent public server (the project is run locally and shared through a Cloudflare quick tunnel for demonstrations).'));
+C.push(P('**In scope:** the React website and the Laravel API described in this report: accounts, funds, wallet donations confirmed by the owner, My funds and My donations, reports, the admin area, optional tips to the platform, online payment with Modem Pay in test mode (the first and default way to give), and a simulated payout record per fund.'));
+C.push(P('**Out of scope:** real payouts of money (in test mode they are only recorded, and real payouts would need a Modem Pay business account and identity checks of fund owners); automatic checking of wallet transaction IDs (no public wallet API is available); Modem Pay live mode; a mobile app; SMS or email notifications; deployment on a permanent public server (the project is run locally and shared through a Cloudflare quick tunnel for demonstrations).'));
 C.push(H2('1.6 Intended users'));
 C.push(...table(['User', 'Who they are', 'What they need'], [
   ['Visitor / donor', 'Anyone with a phone or computer, no account needed', 'Find a fund, see its progress, pay the owner\'s wallet and record the donation'],
@@ -208,17 +208,18 @@ C.push(...bullets([
 C.push(H2('2.3 Operational feasibility'));
 C.push(P('The donation flow follows what Gambians already do: send money with a wallet app and keep the confirmation message. The site adds a record, a progress bar and a confirmation step. Fund owners must check their wallet and press Confirm or Reject for each donation; the "Donations waiting for you" list shows the transaction ID, amount, sender number, time and screenshot side by side to make this quick. Pages are small and cached so they load on slow mobile data. Admin work is limited to approving new funds and handling reports.'));
 C.push(H2('2.4 Schedule feasibility'));
-C.push(P('The application was built in short iterations, each committed to Git. The real dates below come from the repository history (22 commits).'));
+C.push(P('The application was built in short iterations, each committed to Git. The real dates below come from the repository history.'));
 C.push(...table(['Date (2026)', 'Work completed (from the Git history)'], [
   ['29 November', 'API and website set up; My funds; donors pay the owner\'s own number; home slideshow; site pages, search and categories; 9-digit Gambian numbers; Gamcel numbers; AfriMoney tied to Africell and QMoney to QCell; new visual style; site and API on one address'],
   ['30 November', 'Speed work (WebP photos, caching, gzip); diagrams; README'],
   ['2 December', 'Donation verification (owner confirms, unique transaction IDs, status log); optional Modem Pay test-mode payment; API reference'],
   ['3 December', 'Test-database setup; test table from a real run; README and diagram updates; this report and the presentation'],
+  ['4 December', 'First real Modem Pay test payment (test service), with three fixes it exposed; online payment made the first and default way to give; payout records per fund (simulated); browser check at desktop and phone sizes; documents updated'],
 ], [1800, 7226], 'Development timeline'));
 C.push(P('[ADD: your overall project dates, e.g. proposal approval, supervision meetings and submission deadline.]', { run: { bold: true, color: '7A4B00' } }));
 C.push(H2('2.5 Legal and ethical feasibility'));
 C.push(...bullets([
-  '**Money:** the platform never receives or holds donations. Donors pay the owner\'s wallet directly, which keeps the site out of the role of a payment service. Modem Pay is used only in test mode, where no real money moves, and was tested end-to-end once against Modem Pay\'s test service (not live) on 4 December 2026, when Modem Pay\'s signed webhook confirmed a D100 test donation; live use would need an agreement with Modem Pay and a way to pay owners.',
+  '**Money:** wallet donations go straight from the donor to the owner\'s own number; the platform never touches them. Online payments would land in the platform\'s Modem Pay account and be paid out to owners, which makes the platform responsible for that money. That is why it is test mode only, with payouts simulated: real payouts would need a Modem Pay business account and identity checks of fund owners first. Modem Pay is used only in test mode, where no real money moves, and was tested end-to-end once against Modem Pay\'s test service (not live) on 4 December 2026, when Modem Pay\'s signed webhook confirmed a D100 test donation; live use would need an agreement with Modem Pay and a way to pay owners.',
   '**Honesty of totals:** only donations confirmed by the person who received the money (or by Modem Pay\'s signed webhook) count. Every change is logged with who made it and when, so totals can be audited.',
   '**Fraud and abuse:** new funds need admin approval; anyone logged in can report a fund; admins can hide funds and suspend users. A transaction ID can be used only once.',
   '**Personal data:** the site stores names, emails, optional phone numbers, wallet numbers and payment screenshots. Passwords are hashed; screenshots are stored privately and shown only to the fund owner, the donor and admins. The site has Terms and Privacy pages. Operating publicly would require following The Gambia\'s data-protection rules.',
@@ -229,9 +230,9 @@ C.push(...bullets([
 C.push(H1('3. Software requirements specification'));
 C.push(H2('3.1 User requirements'));
 C.push(...bullets([
-  '**Visitor / donor:** browse and search funds by category; open a fund and see the amount raised from confirmed donations; donate by paying the owner\'s wallet and recording the payment; optionally pay online with Modem Pay (test mode); register and log in.',
-  '**Registered user:** everything a visitor can do; manage profile and wallet numbers; start a fund; see My funds with "Donations waiting for you" and confirm or reject them; see My donations with their status; report a fund.',
-  '**Admin:** log in to the admin area; see an overview; approve, hide and show funds; confirm or reject any donation or tip; handle reports; suspend and unsuspend users.',
+  '**Visitor / donor:** browse and search funds by category; open a fund and see the amount raised from confirmed donations; pay online with Modem Pay (test mode), the first and default choice, without ever seeing a number; or pay the owner\'s wallet and record the payment; register and log in.',
+  '**Registered user:** everything a visitor can do; manage profile and wallet numbers; start a fund; see My funds with "Donations waiting for you" and confirm or reject them; see My donations with their status; see each fund\'s money collected online, paid out and the balance; report a fund.',
+  '**Admin:** log in to the admin area; see an overview; approve, hide and show funds; confirm or reject any donation or tip; handle reports; suspend and unsuspend users; see online money per fund and record (simulated) payouts to owners.',
 ]));
 C.push(H2('3.2 Functional requirements'));
 const FR = [
@@ -247,7 +248,8 @@ const FR = [
   ['FR-10', 'My donations lists the logged-in user\'s donations with status; payment screenshots are visible only to the owner, the donor and admins.'],
   ['FR-11', 'Logged-in users can report a live fund once (scam, fake story, inappropriate, other).'],
   ['FR-12', 'Admins approve, hide and show funds; confirm or reject donations and tips; resolve reports by hiding the fund or dismissing; suspend and unsuspend users (not themselves or other admins); see overview counts.'],
-  ['FR-13', 'Optional: pay online with Modem Pay in test mode. The donation is created Pending and confirmed only by a correctly signed `charge.succeeded` webhook for the same amount and currency; repeated webhooks have no further effect.'],
+  ['FR-13', 'Pay online with Modem Pay in test mode, the first and default choice on every live fund (including funds whose owner has no wallet number) and in the home page\'s Donate card; one tap goes to Modem Pay\'s page and the donor never sees a number. The donation is created Pending and confirmed only by a correctly signed `charge.succeeded` webhook for the same amount and currency; repeated webhooks have no further effect.'],
+  ['FR-14', 'Keep a payout record per fund: money collected online, paid out to the owner and the balance. The admin records payouts, which can\'t exceed the balance and are simulated in test mode (no money moves); owners see the figures on My funds.'],
 ];
 C.push(...table(['ID', 'Requirement'], FR, [1100, 7926], 'Functional requirements'));
 C.push(H2('3.3 Non-functional requirements'));
@@ -276,7 +278,8 @@ C.push(...table(['Req.', 'Acceptance criterion', 'Test IDs'], [
   ['FR-10', 'My donations shows only the user\'s own donations; the screenshot opens for owner, donor and admin and gives 404 to others.', 'REP-01, DON-06'],
   ['FR-11', 'A second report on the same fund by the same user is refused.', 'ADM-05'],
   ['FR-12', 'Admin login works only for admins; approve/hide/show change the fund status and public list; suspend deletes tokens and blocks the user; admins cannot suspend themselves or another admin; normal users get 403 on admin routes.', 'ADM-01 to ADM-06, PERM-04 to PERM-07, AUTH-07'],
-  ['FR-13', 'A bad signature gives 400 and changes nothing; a duplicate webhook is handled once; a failed payment stays pending; a wrong amount, live-mode event or guessed reference never confirms; without a test key the option is off.', 'MP-01 to MP-16'],
+  ['FR-14', 'The admin sees, per fund, money collected online (confirmed Modem Pay donations only), paid out and the balance, and records payouts (amount, optional note) that cannot exceed the balance; payouts are simulated in test mode; the owner sees the same figures on My funds.', 'PAY-01 to PAY-06, UI checks'],
+  ['FR-13', 'A bad signature gives 400 and changes nothing; a duplicate webhook is handled once; a failed payment stays pending; a wrong amount, live-mode event or guessed reference never confirms; without a test key the option is off; a fund without wallet numbers still takes online donations; online is first and default and redirects to Modem Pay in a real browser.', 'MP-01 to MP-17, UI-01 to UI-16 and UI-22 to UI-37'],
   ['NFR-03', 'A large photo becomes WebP at the set width within the size budget; large responses are gzipped when the browser accepts it.', 'SPD-01 to SPD-06'],
 ], [900, 6026, 2100], 'Acceptance criteria and the tests that check them'));
 C.push(H2('3.5 Data requirements'));
@@ -287,6 +290,7 @@ C.push(...table(['Data', 'Rules'], [
   ['Donations', 'Amount in Dalasi (decimal 12,2), method, owner\'s number, sender number, payment time (UTC), transaction ID (max 100, no spaces, upper case, unique), optional private screenshot, status (pending, confirmed, rejected), reviewer and review time.'],
   ['Status history', 'One row per change: who, actor (donor, owner, admin, system), old status, new status, note, time. Never edited.'],
   ['Tips, reports, webhook events', 'Tip amount, method and unique transaction ID; report reason and note; Modem Pay event key (unique) and outcome.'],
+  ['Payouts', 'Fund, amount (decimal 12,2), optional note (max 255), simulated flag (always true in test mode), the admin who recorded it, time.'],
   ['Retention', 'Funds are hidden, not deleted, so their donations and history are kept. If a user row is ever deleted, their donations and history stay (the database sets the link to empty).'],
 ], [2200, 6826], 'Data requirements'));
 C.push(H2('3.6 System requirements'));
@@ -314,7 +318,9 @@ const stories = [
   ['US-06', 'As an **organiser**, I want to start a fund with a photo and goal.', 'After saving a wallet number I can create a fund; it waits for approval and then appears publicly (FUND-01, ADM-02).'],
   ['US-07', 'As an **admin**, I want to stop scams quickly.', 'I can see open reports, hide the fund, and suspend the user, whose tokens stop working at once (ADM-03, ADM-05).'],
   ['US-08', 'As **anyone**, I want the same payment never to be counted twice.', 'A reused transaction ID is refused with a clear message, whatever the fund, method, spacing or case (DUP-01, DUP-02).'],
-  ['US-09', 'As a **donor**, I want to pay online when I don\'t have the owner\'s wallet type (test mode).', 'Choosing "Pay online (Modem Pay)" sends me to Modem Pay\'s page; the donation is confirmed only when Modem Pay\'s signed webhook reports success (MP-01, MP-08 with a simulated Modem Pay; also seen working once against Modem Pay\'s test service).'],
+  ['US-09', 'As a **donor**, I want to pick a fund and an amount and just pay online (test mode), without typing or seeing anyone\'s number.', 'Pay online is first and selected on every live fund and in the home Donate card; tapping Pay sends me to Modem Pay\'s page; the donation is confirmed only when Modem Pay\'s signed webhook reports success (MP-01, MP-08 with a simulated Modem Pay; also seen working once against Modem Pay\'s test service).'],
+  ['US-10', 'As an **admin**, I want to record what has been paid out of each fund\'s online money.', 'The Payouts page shows collected online, paid out and balance per fund; I can record a payout up to the balance, marked simulated (PAY-01 to PAY-05, UI-17, UI-38).'],
+  ['US-11', 'As a **fund owner**, I want to see how much online money my fund has and how much I have been paid.', 'My funds shows collected online, paid out and balance (PAY-06, UI-20, UI-41).'],
 ];
 C.push(...table(['ID', 'User story', 'Acceptance criteria'], stories, [800, 3900, 4326], 'User stories'));
 
@@ -322,7 +328,7 @@ C.push(...table(['ID', 'User story', 'Acceptance criteria'], stories, [800, 3900
 const L = [];
 L.push(H2('4.3 Class diagram'));
 L.push(...figure('class.png', 'Class diagram of the Laravel back end', 900, 440));
-L.push(P('The Eloquent models (`User`, `UserPaymentNumber`, `Campaign`, `Donation`, `DonationStatusChange`, `Tip`, `Report`, `PaymentWebhookEvent`) map to the database tables. `Donation::review()` moves a donation out of Pending and writes the history row in one transaction. Payment methods implement the `PaymentMethod` interface (`ManualTransfer`, and `Wave` which extends it); `PaymentMethods` builds them from `config/payments.php`. `GambianPhone` holds the number rules shared by validation and storage, and `ModemPay` wraps the optional Modem Pay API and webhook signature check.'));
+L.push(P('The Eloquent models (`User`, `UserPaymentNumber`, `Campaign`, `Donation`, `DonationStatusChange`, `Tip`, `Report`, `PaymentWebhookEvent`, `Payout`) map to the database tables. `FundPayouts` adds up each fund\'s online money (collected, paid out, balance). `Donation::review()` moves a donation out of Pending and writes the history row in one transaction. Payment methods implement the `PaymentMethod` interface (`ManualTransfer`, and `Wave` which extends it); `PaymentMethods` builds them from `config/payments.php`. `GambianPhone` holds the number rules shared by validation and storage, and `ModemPay` wraps the optional Modem Pay API and webhook signature check.'));
 L.push(new Paragraph({ children: [new PageBreak()] }));
 L.push(H2('4.4 Entity relationship diagram'));
 L.push(...figure('erd.png', 'Entity relationship diagram (application tables)', 900, 450));
@@ -340,6 +346,7 @@ D.push(...table(['Table', 'Purpose', 'Important keys and rules'], [
   ['tips', 'Optional tips to the platform\'s numbers', 'unique (`method`, `transaction_id`)'],
   ['reports', 'Reports about funds', '`fund_id` and `user_id` cascade'],
   ['payment_webhook_events', 'Modem Pay webhook events already handled', 'unique (`provider`, `event_key`): makes the webhook idempotent'],
+  ['payouts', 'Online money paid out to a fund\'s owner (simulated in test mode)', '`campaign_id` cascade; `recorded_by` set null'],
   ['personal_access_tokens', 'Sanctum login tokens', '`token` unique; linked to users without a foreign key (polymorphic)'],
 ], [2300, 3600, 3126], 'Application tables'));
 D.push(P('Laravel\'s own support tables (sessions, cache, jobs and others) are shown separately in Figure 4.'));
@@ -450,7 +457,8 @@ D.push(shot('admin overview'));
 D.push(shot('admin Funds page approving a pending fund'));
 D.push(shot('admin Users page suspending a user'));
 D.push(shot('admin Reports page'));
-D.push(H2('6.5 Optional Modem Pay payment (test mode)'));
+D.push(H2('6.5 Online payment with Modem Pay (test mode)'));
+D.push(P('**Online first.** "Pay online (Modem Pay)" is the first and default choice in the donate sheet, on every live fund page (also when the owner has saved no wallet number) and in the home page\'s Donate card. The donor picks a fund and an amount and taps Pay; the site creates the payment and sends them straight to Modem Pay\'s checkout page, so they never type or see the owner\'s number. Paying the owner\'s own number stays as the second method.'));
 D.push(P('`App\\Payments\\ModemPay` is switched on only when `MODEMPAY_SECRET_KEY` is a test key (`sk_test_…`). `OnlineDonationController` creates a Pending donation with a random secret reference, then a payment intent with `POST https://api.modempay.com/v1/payments`, sending the donation ID and reference as metadata, and returns Modem Pay\'s checkout link. `ModemPayWebhookController` handles `POST /api/webhooks/modempay`:'));
 D.push(...bullets([
   'It checks the `x-modem-signature` header: the hex HMAC-SHA512 of the raw request body with the webhook secret, compared in constant time. A wrong or missing signature gives 400 and nothing changes.',
@@ -459,21 +467,27 @@ D.push(...bullets([
 ]));
 D.push(P('Wallet donations keep the owner-confirms flow; owners cannot confirm online payments by hand. Keys stay in `.env`, which is never committed; `.env.example` has empty placeholders.'));
 D.push(P('**Testing status:** the automated tests still use simulated Modem Pay responses: they fake Modem Pay\'s API from its documentation and sign the webhooks with a made-up secret. In addition, the integration was tested end-to-end once against Modem Pay\'s **test** service (not live) on 4 December 2026. A D100 test payment was made on Modem Pay\'s test checkout for a test fund; Modem Pay reported it successful, its signed `charge.succeeded` webhook reached the app through the tunnel, and the donation was confirmed by "system" with Modem Pay\'s reference as its transaction ID. Getting there exposed three real problems (an API key without `payments:write`, an uncaught timeout, and a stale webhook secret in a running server), listed with their fixes in Section 7.4. Failed, cancelled and expired payments have only been tested with simulated responses, and nothing has been tried in live mode.'));
-D.push(shot('Donate sheet with "Pay online (Modem Pay)" selected (test mode)'));
+D.push(shot('Donate sheet with "Pay online (Modem Pay)" first and selected, button "Pay D100 online"'));
+D.push(shot('home page Donate card with Pay online selected and the Pay button'));
 D.push(shot('Modem Pay test checkout page'));
 D.push(shot('My donations or admin Donations showing the online donation confirmed by "system" with its Modem Pay reference'));
-D.push(H2('6.6 Speed on slow connections'));
+D.push(H2('6.6 Payouts (simulated)'));
+D.push(P('Online payments land in the platform\'s Modem Pay account, not the owner\'s wallet, so each fund has a payout record. `App\\Support\\FundPayouts` adds up the money **collected online** (confirmed Modem Pay donations only; wallet transfers already went to the owner), the **paid out** total of the fund\'s payouts, and the **balance**. The admin\'s Payouts page (`Admin\\PayoutController`, `PayoutsPage.jsx`) lists every fund with online money and records a payout with an amount and an optional note. The fund row is locked while the balance is checked, so a payout can never exceed it, even if two admins act at once. Owners see the same three figures on My funds.'));
+D.push(P('**Simulated in test mode:** recording a payout keeps a record (marked simulated) but moves no money. Real payouts would need a Modem Pay business account, with payouts or sub-accounts, and identity checks of fund owners before money is sent to them.'));
+D.push(shot('admin Payouts page: collected online, paid out, balance, and a recorded simulated payout'));
+D.push(shot('My funds showing a fund\'s online money: collected, paid out, balance'));
+D.push(H2('6.7 Speed on slow connections'));
 D.push(P('Fund photos and slideshow images are WebP; the slideshow loads only the photos it needs; pages other than the home page are loaded on demand. `server.php` sends long cache headers for hashed build files and fund photos, ETags, and pre-compressed `.gz` files; `CompressResponse` gzips API responses over a size threshold.'));
 D.push(shot('home page on a phone'));
 D.push(shot('browse page with search and category filter'));
 
-D.push(H2('6.7 How the website meets the frontend requirements'));
+D.push(H2('6.8 How the website meets the frontend requirements'));
 D.push(...table(['Requirement', 'Where it is in the React code'], [
   ['Reusable components, props and state', '`components/` holds 20 reusable components, e.g. `FundCard`, `ProgressBar`, `MethodCard`, `PhoneField`, `Sheet`, `DonationDetails`; pages keep their data in React state (`useState`, `useEffect`).'],
   ['Forms and input handling', 'Register and log in, My account (profile and wallet numbers), Start a fund (with photo), the two-step Donate sheet (with screenshot), Report a fund, admin actions.'],
   ['Data from the Laravel API', 'All data comes from the API through `src/api.js` (`fetch`, JSON, bearer token); nothing is hard-coded.'],
   ['Displaying records', 'Fund list and fund pages, My funds, Donations waiting for you, My donations with history, the admin lists of users, funds, donations, tips and reports.'],
-  ['Creating, updating and deleting records', 'Create: accounts, funds, donations, reports. Update: profile, wallet numbers, donation status (confirm or reject), fund status (approve, hide, show), user suspension. Delete: a saved wallet number is removed by clearing it. Funds are hidden rather than deleted so that donation history is kept.'],
+  ['Creating, updating and deleting records', 'Create: accounts, funds, donations, reports, payouts (admin). Update: profile, wallet numbers, donation status (confirm or reject), fund status (approve, hide, show), user suspension. Delete: a saved wallet number is removed by clearing it. Funds are hidden rather than deleted so that donation history is kept.'],
   ['Navigation, validation feedback, errors', 'Navbar and footer, hash routes with return to the previous page after login, field-level messages (e.g. the 9-digit phone message), API errors shown in alerts.'],
   ['Search and filtering', 'Browse funds: word search and category filter; owner and admin lists filtered by status.'],
 ], [2600, 6426], 'Frontend requirements and where they are met'));
@@ -485,7 +499,8 @@ D.push(...bullets([
   '**Automated API tests** (PHPUnit through `php artisan test`): feature tests send real HTTP requests to the API and check responses and database state; unit tests check the phone rules and image conversion.',
   '**Separate database:** tests use the MySQL database `crowdfund_test`, forced in `phpunit.xml`. `tests/TestCase.php` stops the run if the database name does not end in `_test`, so the real data can never be touched.',
   '**No outside calls:** Modem Pay\'s responses are simulated (its API is faked from its documentation), real HTTP requests are blocked, and the keys used in tests are made up. The automated Modem Pay tests (MP-01 to MP-16) therefore check this application\'s handling of Modem Pay; the one end-to-end test against Modem Pay\'s test service is described in Section 6.5.',
-  '**Website checks:** `npm run lint` and `npm run build`; pages were also checked by hand and with headless Chromium scripts during development. The React pages have no automated tests.',
+  '**Browser check:** a real browser (headless Chromium, `crowdfund-ui/scripts/browser-check.mjs`) drives the site at desktop (1280×900) and phone (390×844, touch) sizes against a copy of the app on the test database: online payment first and default, the redirect to Modem Pay\'s test checkout, wallet payment as the second method, recording a payout and the owner\'s figures, with no sideways scrolling (Section 7.4).',
+  '**Website checks:** `npm run lint` and `npm run build`; other pages were checked by hand during development.',
 ]));
 D.push(H2('7.2 Results'));
 D.push(P(`Run: ${runWhen}. Environment: ${runEnv}. **Result: ${runResult}.** The table is produced from the run\'s JUnit log by \`crowdfund-api/scripts/test-table.py\`, so the Actual Result and Status columns come from the run itself.`));
@@ -498,21 +513,28 @@ T.push(H2('7.3 Test table'));
 T.push(P('Tests that run several cases (data sets) are one row; the Actual Result says how many cases passed. The test method behind each ID is listed in `docs/TESTING.md`. In the MP rows, "Modem Pay" means the simulated Modem Pay used by the automated tests.'));
 T.push(...table(['Test Case', 'Functionality', 'Expected Result', 'Actual Result', 'Status'],
   testRows, [1300, 3300, 5400, 2900, 1058], 'Test table (real run)', { size: 17 }));
-T.push(H2('7.4 Failures found, fixes and retests'));
+T.push(H2('7.4 Browser check (desktop and phone)'));
+const uiBlock = testingMd.split('## Browser check (desktop and phone)')[1]?.split('## Problems found')[0] ?? '';
+const uiResult = (uiBlock.match(/\*\*Result: (.+?)\*\*/) || [])[1] || '';
+const uiRows = [...uiBlock.matchAll(/^\| \*\*(UI-\d+)\*\* \| (\w+) \| (.+?) \| (.+?) \| (Pass|\*\*Fail\*\*) \|$/gm)].map((m) => [m[1], m[2], m[3], m[4], m[5].replace(/\*\*/g, '')]);
+if (uiRows.length < 10) throw new Error('Browser check rows missing from TESTING.md');
+T.push(P(`A real browser (headless Chromium) drove the site at desktop and phone sizes against a copy of the app on the test database; the online steps made real Modem Pay test-mode payment intents and checked the redirect to Modem Pay\'s checkout. Result: ${uiResult}.`));
+T.push(...table(['Test Case', 'Size', 'Functionality (expected)', 'Actual Result', 'Status'], uiRows, [1100, 1100, 6700, 3900, 1058], 'Browser check (real run)', { size: 17 }));
+T.push(H2('7.5 Failures found, fixes and retests'));
 T.push(P('These are the real failures met while building and testing, in the order they happened.'));
 T.push(...table(['#', 'Found by', 'Problem (actual result)', 'Cause', 'Fix', 'Retest'],
   defectRows, [500, 2000, 3100, 3000, 3600, 1758], 'Failures, fixes and retests', { size: 17 }));
 
 // ---- portrait: rest
 const R = [];
-R.push(H2('7.5 Screenshots of tests in the running site'));
+R.push(H2('7.6 Screenshots of tests in the running site'));
 R.push(shot('donate form refusing a reused transaction ID'));
 R.push(shot('owner confirming a donation; the total going up'));
 R.push(shot('a normal user opening #/admin and being refused'));
 
 R.push(H1('8. Conclusion'));
 R.push(P('The project produced a working crowdfunding website for The Gambia that fits how people already pay: donors send money with Wave, AfriMoney or QMoney straight to the fund owner, and the site records each payment and counts it only after the owner confirms it. Because the wallets offer no public way to verify a transaction, the system relies on the person who can actually see the money, and makes that step quick and auditable: unique transaction IDs, a waiting list with all payment details, and a log of every status change.'));
-R.push(P('All the objectives in Section 1.4 were met in the code. Funds, accounts, Gambian 9-digit numbers, owner confirmation, My funds and My donations, reports, the admin area, speed improvements and an optional Modem Pay test-mode payment with a signed, idempotent webhook are in place. The automated tests use simulated Modem Pay responses, and the Modem Pay part was also tested end-to-end once against Modem Pay\'s test service (not live) on 4 December 2026, when Modem Pay\'s signed webhook confirmed a D100 test donation. Everything is checked by ' + runResult.split(' ')[0] + ' automated test cases on a separate database, all passing, and documented in an API reference, diagrams and a test table.'));
+R.push(P('All the objectives in Section 1.4 were met in the code. Funds, accounts, Gambian 9-digit numbers, owner confirmation, My funds and My donations, reports, the admin area, speed improvements, online payment with Modem Pay as the first and default way to give (test mode, signed and idempotent webhook) and a simulated payout record per fund are in place, and the online and payout screens were checked in a real browser at desktop and phone sizes. The automated tests use simulated Modem Pay responses, and the Modem Pay part was also tested end-to-end once against Modem Pay\'s test service (not live) on 4 December 2026, when Modem Pay\'s signed webhook confirmed a D100 test donation. Everything is checked by ' + runResult.split(' ')[0] + ' automated test cases on a separate database, all passing, and documented in an API reference, diagrams and a test table.'));
 R.push(H1('9. Limitations and recommendations'));
 R.push(H2('9.1 Limitations'));
 R.push(...bullets([
@@ -521,14 +543,15 @@ R.push(...bullets([
   '**Modem Pay is test mode only:** it was tested end-to-end once against Modem Pay\'s test service (one successful payment); failed, cancelled and expired payments have only been tested with simulated responses, and live mode has never been tried. No real money moves. Online payments would go to the platform\'s Modem Pay account, not the owner\'s wallet, so live use needs payouts or sub-accounts. Confirmed test donations count toward totals, so testing should use a test fund.',
   '**Hosting:** the site runs on a laptop and is shared through a Cloudflare quick tunnel, whose address changes on every restart.',
   '**No notifications:** owners are not told by SMS or email when a donation is waiting.',
-  '**Website tests:** the React pages have no automated tests; they were checked by hand and with scripts.',
+  '**Payouts are simulated:** the payout record shows what is owed to each owner, but no money is transferred. Real payouts would need a Modem Pay business account (payouts or sub-accounts) and identity checks of fund owners.',
+  '**Website tests:** only the online payment and payout screens have an automated browser check; the other React pages were checked by hand.',
   '**Photos:** some demonstration photos have no recorded source and must be credited or replaced before public use.',
 ]));
 R.push(H2('9.2 Recommendations and future work'));
 R.push(...bullets([
   'Ask Wave, AfriMoney and QMoney for merchant or verification APIs; the `PaymentMethod` drivers (`app/Payments/Drivers/Wave.php`) are where an automatic check would go.',
   'Repeat the end-to-end test against Modem Pay\'s test service after any change, and also try a failed and a cancelled payment there; consider a fixed tunnel or server address so the webhook address and secret stop changing.',
-  'Move Modem Pay to live mode with payouts or sub-accounts so money reaches fund owners, after agreeing fees and terms with Modem Pay.',
+  'Move Modem Pay to live mode with real payouts to fund owners: open a Modem Pay business account (payouts or sub-accounts), agree fees and terms, and add identity checks of fund owners before any money is sent.',
   'Send SMS or WhatsApp alerts to owners when a donation is waiting, and to donors when it is confirmed.',
   'Add donor-visible proof, such as showing when and by whom each donation was confirmed, and let donors dispute a rejection.',
   'Deploy on a permanent server with a domain name, HTTPS and daily database backups.',

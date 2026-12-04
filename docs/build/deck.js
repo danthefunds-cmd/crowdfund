@@ -23,7 +23,9 @@ const testing = fs.readFileSync(path.join(ROOT, 'docs/TESTING.md'), 'utf8');
 const [, passed, total, methods, assertions] = testing.match(/\*\*(\d+) of (\d+) test cases passed\*\* \((\d+) test methods, (\d+) assertions\)/);
 const areas = [...testing.split('## Summary by area')[1].split('## Test table')[0].matchAll(/^\| ([^|]+) \| (\d+) \| (\d+) \| (\d+) \|$/gm)]
   .map((m) => ({ name: m[1].trim(), cases: +m[2], failed: +m[4] }));
-const defects = (testing.split('## Problems found')[1].match(/^\| D\d /gm) || []).length;
+const defects = (testing.split('## Problems found')[1].match(/^\| D\d+ /gm) || []).length;
+const [, uiPassed, uiTotal] = testing.match(/Result: (\d+) of (\d+) checks passed/) || [];
+const mpTests = (areas.find((a) => a.name.startsWith('Modem Pay')) || {}).cases;
 const endpoints = (fs.readFileSync(path.join(ROOT, 'docs/API.md'), 'utf8').match(/^\| `[A-Z]+` \| \[/gm) || []).length;
 
 const pres = new pptxgen();
@@ -82,11 +84,11 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   const s = pres.addSlide({ masterName: 'TITLE_DARK' });
   s.addText('Crowdfund', { placeholder: 'title' });
   s.addText([
-    { text: 'Mobile-money crowdfunding for The Gambia, with owner-confirmed donations', options: { breakLine: true } },
+    { text: 'Crowdfunding for The Gambia: pay online, or send mobile money straight to the organizer', options: { breakLine: true } },
     { text: '[YOUR NAME] · [MATRIC NUMBER]', options: { fontSize: 16, color: YELLOW } },
   ], { placeholder: 'body' });
   txt(s, 'React · Laravel API · MySQL', { x: 0.6, y: 0.6, w: 6, h: 0.5, valign: 'middle', fontSize: 16, color: YELLOW });
-  s.addNotes('Crowdfund is a crowdfunding website for The Gambia. People start a fund and receive donations straight into their own Wave, AfriMoney or QMoney wallet. The site records every donation and counts it only after the fund owner confirms it.');
+  s.addNotes('Crowdfund is a crowdfunding website for The Gambia. People start a fund; donors pay online with Modem Pay, the first and default choice (test mode for now), or send mobile money straight to the owner\'s own wallet. Only confirmed donations count.');
 }
 
 // ---- 2 Problem
@@ -115,10 +117,10 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   const s = pres.addSlide({ masterName: 'CONTENT' });
   s.addText('The solution', { placeholder: 'title' });
   const steps = [
-    ['1', 'Start a fund', 'Owner saves their wallet number; an admin approves the fund'],
-    ['2', 'Donor pays', 'Straight to the owner\'s Wave, AfriMoney or QMoney number'],
-    ['3', 'Donor records', 'Amount, transaction ID, wallet number, time, optional screenshot'],
-    ['4', 'Owner checks', 'Confirms after seeing the money in their wallet; only then it counts'],
+    ['1', 'Start a fund', 'An admin approves it before it goes live'],
+    ['2', 'Donor pays', 'Pay online (default): fund, amount, Pay. Or mobile money to the owner'],
+    ['3', 'It is confirmed', 'Online: by Modem Pay\'s signed webhook. Transfer: by the owner'],
+    ['4', 'Payouts', 'Online money per fund: collected, paid out, balance'],
   ];
   steps.forEach(([n, h, t], i) => {
     const x = 0.5 + i * 2.3;
@@ -129,10 +131,10 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   });
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.5, y: 4.15, w: 9, h: 0.85, rectRadius: 0.08, fill: { color: GREEN }, line: { color: GREEN }, objectName: 'key message' });
   txt(s, [
-    { text: 'Crowdfund never holds the money. ', options: { bold: true, color: YELLOW } },
-    { text: 'Transaction IDs are verified by hand by the person who received the money, because the wallets offer no public verification.', options: { color: WHITE } },
+    { text: 'Test mode: no real money, payouts simulated. ', options: { bold: true, color: YELLOW } },
+    { text: 'Transfers to the owner are verified by hand, because the wallets offer no public verification.', options: { color: WHITE } },
   ], { x: 0.75, y: 4.15, w: 8.5, h: 0.85, valign: 'middle', fontSize: 14 });
-  s.addNotes('The donation flow follows what people already do. The site adds the record, the progress bar and the confirmation step. Only confirmed donations count, and each transaction ID can be used only once.');
+  s.addNotes('Online payment is now the first and default way to give: the donor picks a fund and an amount, taps Pay and pays on Modem Pay\'s page, without seeing any number. Sending mobile money to the owner stays as the second method. Only confirmed donations count, and each transaction ID can be used only once.');
 }
 
 // ---- 4 Users and requirements
@@ -140,9 +142,9 @@ const placeholderShot = (slide, x, y, w, h, what) => {
   const s = pres.addSlide({ masterName: 'CONTENT' });
   s.addText('Users and key requirements', { placeholder: 'title' });
   const cols = [
-    ['Visitor / donor', ['Browse and search funds', 'Donate and record the payment', 'Pay online (Modem Pay, test mode)']],
+    ['Visitor / donor', ['Browse and search funds', 'Pay online first (Modem Pay, test mode)', 'Or pay the owner and record it']],
     ['Fund owner', ['Save 9-digit wallet numbers', 'Start a fund with photo and goal', 'Confirm or reject donations']],
-    ['Admin', ['Approve, hide and show funds', 'Handle reports', 'Suspend users']],
+    ['Admin', ['Approve, hide and show funds', 'Reports and suspensions', 'Record payouts (simulated)']],
   ];
   cols.forEach(([h, list], i) => {
     const x = 0.5 + i * 3.05;
@@ -154,7 +156,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     { text: 'Rules every test checks: ', options: { bold: true, color: GREEN } },
     { text: 'a transaction ID is used only once anywhere · only confirmed donations count · every status change is logged (who, when, old and new status) · numbers follow PURA\'s 9-digit plan.' },
   ], { x: 0.5, y: 4.0, w: 9, h: 0.9, fontSize: 14 });
-  s.addNotes('Three kinds of user. The full SRS in the report has 13 functional and 7 non-functional requirements, each with an acceptance criterion linked to the tests.');
+  s.addNotes('Three kinds of user. The full SRS in the report has 14 functional and 7 non-functional requirements, each with an acceptance criterion linked to the tests.');
 }
 
 // ---- 5 Design
@@ -199,7 +201,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     ['Owner confirms', '"Donations waiting for you" with Confirm / Reject and a full status history'],
     ['Admin area', 'Overview, users, funds, donations, tips and reports'],
     ['Fast on slow links', 'WebP photos, gzip, long caching, pages loaded on demand'],
-    ['Modem Pay (test mode)', 'Signed webhook; one real test payment confirmed on 4 Dec 2026'],
+    ['Pay online first', 'Modem Pay (test mode), default on every fund; payouts recorded'],
   ];
   f.forEach(([h, t], i) => {
     const x = 0.5 + (i % 3) * 3.05, y = 1.25 + Math.floor(i / 3) * 1.85;
@@ -208,7 +210,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     txt(s, h, { x: x + 0.8, y: y + 0.22, w: 1.95, h: 0.45, fontFace: HEAD, fontSize: 15, bold: true, color: GREEN, valign: 'middle' });
     txt(s, t, { x: x + 0.2, y: y + 0.8, w: 2.5, h: 0.8, fontSize: 13 });
   });
-  s.addNotes('Six highlights. Modem Pay is built for test mode only. The automated tests use simulated Modem Pay responses, and on 4 December 2026 it was tested end-to-end once against Modem Pay\'s test service, not live: Modem Pay\'s signed webhook confirmed a D100 test donation. Wallet transfers keep the owner-confirms flow.');
+  s.addNotes('Six highlights. Pay online with Modem Pay is the first and default choice on every live fund and in the home Donate card, and each fund keeps a payout record (collected, paid out, balance); payouts are simulated. Modem Pay is built for test mode only. The automated tests use simulated Modem Pay responses, and on 4 December 2026 it was tested end-to-end once against Modem Pay\'s test service, not live: Modem Pay\'s signed webhook confirmed a D100 test donation. Wallet transfers keep the owner-confirms flow.');
 }
 
 // ---- 8 Verification
@@ -231,20 +233,20 @@ const placeholderShot = (slide, x, y, w, h, what) => {
 {
   const s = pres.addSlide({ masterName: 'CONTENT' });
   s.addText('Demo', { placeholder: 'title' });
-  const shots = ['home page', 'Donate: transaction ID and wallet number', 'My funds: Donations waiting for you', 'admin Funds page'];
+  const shots = ['home Donate card with Pay online', 'Donate sheet: Pay online first', 'My funds: online money and waiting donations', 'admin Payouts page'];
   shots.forEach((t, i) => placeholderShot(s, 0.5 + (i % 2) * 4.6, 1.2 + Math.floor(i / 2) * 2.0, 4.4, 1.8, t));
-  s.addNotes('Live demo: start a fund, donate with a transaction ID, try the same ID again, confirm the donation as the owner and watch the total go up, then approve a fund as admin.');
+  s.addNotes('Live demo: donate online from the home card (straight to Modem Pay\'s test checkout), then a mobile-money donation with a transaction ID, try the same ID again, confirm it as the owner and watch the total go up, then record a simulated payout as admin.');
 }
 
 // ---- 10 Testing
 {
   const s = pres.addSlide({ masterName: 'CONTENT' });
   s.addText('Testing', { placeholder: 'title' });
-  txt(s, `${passed}/${total}`, { x: 0.5, y: 1.25, w: 3.2, h: 0.95, fontFace: HEAD, fontSize: 60, bold: true, color: GREEN, valign: 'middle' });
+  txt(s, `${passed}/${total}`, { x: 0.5, y: 1.25, w: 3.4, h: 0.95, fontFace: HEAD, fontSize: 48, bold: true, color: GREEN, valign: 'middle' });
   txt(s, 'test cases passed', { x: 0.5, y: 2.2, w: 3.2, h: 0.35, fontSize: 15, color: MUTED });
   txt(s, [
     { text: `${methods} test methods · ${assertions} assertions`, options: { breakLine: true } },
-    { text: 'Separate MySQL database crowdfund_test', options: { breakLine: true } },
+    { text: `Browser check: ${uiPassed}/${uiTotal} (desktop + phone)`, options: { breakLine: true } },
     { text: 'Modem Pay: simulated in tests, plus 1 real test-mode payment', options: { breakLine: true } },
     { text: `${defects} real failures found, fixed and retested`, options: { bold: true, color: GREEN } },
   ], { x: 0.5, y: 2.75, w: 3.3, h: 2.1, fontSize: 14, paraSpaceAfter: 6 });
@@ -256,7 +258,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     catAxisLabelFontSize: 10, catAxisLabelColor: MUTED, catAxisLabelFontFace: '+mn-lt', catAxisOrientation: 'maxMin',
     valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' }, showLegend: false,
   });
-  s.addNotes(`Every requirement has an automated test. Tests run on their own database, so real data is never touched. In the automated tests Modem Pay's responses are simulated, so the 16 Modem Pay tests check our handling of Modem Pay. Separately, one real test-mode payment went through Modem Pay's test service end to end. The test table in the report lists expected and actual results, plus the ${defects} failures met during the project, three of them during that real payment, and how each was fixed.`);
+  s.addNotes(`Every requirement has an automated test. Tests run on their own database, so real data is never touched. In the automated tests Modem Pay's responses are simulated, so the ${mpTests} Modem Pay tests check our handling of Modem Pay. A real browser check at desktop and phone sizes passed ${uiPassed} of ${uiTotal} checks, including real redirects to Modem Pay\'s test checkout and recording a payout. Separately, one real test-mode payment went through Modem Pay's test service end to end. The test table in the report lists expected and actual results, plus the ${defects} failures met during the project, three of them during that real payment, and how each was fixed.`);
 }
 
 // ---- 11 Limitations
@@ -269,7 +271,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     ['Modem Pay: test mode only', 'One real test payment; failures and live mode not tried'],
     ['Local hosting', 'Runs on a laptop; the tunnel address changes on restart'],
     ['No notifications', 'Owners aren\'t alerted when a donation is waiting'],
-    ['Website tests', 'React pages checked by hand, not by automated tests'],
+    ['Payouts simulated', 'Real ones need a business account and identity checks'],
   ];
   l.forEach(([h, t], i) => {
     const x = 0.5 + (i % 2) * 4.6, y = 1.25 + Math.floor(i / 2) * 1.25;
@@ -277,14 +279,14 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     txt(s, h, { x: x + 0.25, y: y + 0.15, w: 3.9, h: 0.35, fontFace: HEAD, fontSize: 15, bold: true, color: GREEN });
     txt(s, t, { x: x + 0.25, y: y + 0.55, w: 3.9, h: 0.45, fontSize: 13 });
   });
-  s.addNotes('The biggest limitation is that verification is manual, because the wallets do not offer a public way to check a payment.');
+  s.addNotes('The biggest limitation is that transfers are verified by hand, because the wallets do not offer a public way to check a payment. Online payments are in test mode and payouts are only recorded: real payouts would need a Modem Pay business account and identity checks of fund owners.');
 }
 
 // ---- 12 Future work
 {
   const s = pres.addSlide({ masterName: 'CLOSING_DARK' });
   s.addText('Future work', { placeholder: 'title' });
-  const fw = ['Modem Pay live mode with payouts to fund owners', 'Wallet verification APIs (Wave, AfriMoney, QMoney)', 'SMS / WhatsApp alerts for owners and donors', 'Permanent hosting with HTTPS and backups', 'Owner identity checks for large funds'];
+  const fw = ['Real payouts: Modem Pay business account + identity checks', 'Wallet verification APIs (Wave, AfriMoney, QMoney)', 'SMS / WhatsApp alerts for owners and donors', 'Permanent hosting with HTTPS and backups', 'Owner identity checks for large funds'];
   fw.forEach((t, i) => {
     const y = 1.6 + i * 0.6;
     circle(s, 0.6, y, String(i + 1), 0.45);
