@@ -59,11 +59,11 @@ two items (`"… N more"`), and tokens are shown as `<token>`.
 | `POST` | [`/api/auth/logout`](#post-apiauthlogout) | Delete the token used for this request | Logged-in user (Bearer token), not suspended |
 | `GET` | [`/api/account`](#get-apiaccount) | The user's profile and their saved Wave / AfriMoney / QMoney numbers | Logged-in user (Bearer token), not suspended |
 | `PUT` | [`/api/account/profile`](#put-apiaccountprofile) | Change name and phone | Logged-in user (Bearer token), not suspended |
-| `PUT` | [`/api/account/payment-numbers`](#put-apiaccountpayment-numbers) | Save the numbers donors pay into | Logged-in user (Bearer token), not suspended |
+| `PUT` | [`/api/account/payment-numbers`](#put-apiaccountpayment-numbers) | Save the owner's payout numbers | Logged-in user (Bearer token), not suspended |
 | `POST` | [`/api/campaigns`](#post-apicampaigns) | Start a fund | Logged-in user (Bearer token), not suspended |
 | `GET` | [`/api/account/funds`](#get-apiaccountfunds) | My funds | Logged-in user (Bearer token), not suspended |
 | `POST` | [`/api/campaigns/{campaign}/reports`](#post-apicampaignscampaignreports) | Report a live fund to the admins | Logged-in user (Bearer token), not suspended |
-| `POST` | [`/api/campaigns/{campaign}/donations`](#post-apicampaignscampaigndonations) | Record a donation the donor has already sent to the owner's number, plus an optional tip sent separately to the platform's number | Anyone (guests too) |
+| `POST` | [`/api/campaigns/{campaign}/donations`](#post-apicampaignscampaigndonations) | Backup ("Other ways to pay"): record a donation the donor has already sent to the owner's own payout number, plus an optional tip sent separately to the platform's number | Anyone (guests too) |
 | `GET` | [`/api/account/donations`](#get-apiaccountdonations) | My donations | Logged-in user (Bearer token), not suspended |
 | `GET` | [`/api/account/incoming-donations`](#get-apiaccountincoming-donations) | "Donations waiting for you" | Logged-in user (Bearer token), not suspended |
 | `POST` | [`/api/account/incoming-donations/{donation}/confirm`](#post-apiaccountincoming-donationsdonationconfirm) | Confirm a pending donation after seeing the money in your wallet | Logged-in owner of the fund the donation belongs to |
@@ -135,7 +135,7 @@ Response `200 OK`:
 
 ### GET /api/campaigns/{campaign}
 
-One fund: story, totals, the last 10 confirmed donations, the owner's payment numbers per method (`payment_methods`), and `online_payment` (Modem Pay, test mode) or `null`. Pending or hidden funds are visible only to their owner and admins; others get 404.
+One fund: story, totals, the last 10 confirmed donations, the owner's payout numbers per method (`payment_methods`, used only by the "Other ways to pay" backup on the site), and `online_payment` (Modem Pay, test mode: the site's one main "Pay with mobile money" button) or `null`. Pending or hidden funds are visible only to their owner and admins; others get 404.
 
 - **Who:** Anyone; the owner and admins also see their pending or hidden funds (send the token)
 - **Parameters:** none
@@ -573,7 +573,7 @@ Response `200 OK`:
 
 ### PUT /api/account/payment-numbers
 
-Save the numbers donors pay into. Only the methods sent are changed; an empty string removes one. AfriMoney needs an Africell (87) number, QMoney a QCell (83) number; Wave takes any accepted network.
+Save the owner's payout numbers (shown on My account as "My payout numbers"): online money is paid out to them, and donors using "Other ways to pay" can send money straight to them. Only the methods sent are changed; an empty string removes one. AfriMoney needs an Africell (87) number, QMoney a QCell (83) number; Wave takes any accepted network.
 
 - **Who:** Logged-in user (Bearer token), not suspended
 - **Parameters:** `wave`, `afrimoney`, `qmoney` (each optional; Gambian mobile or empty).
@@ -827,11 +827,11 @@ Response `422 Unprocessable Content`:
 
 ## Donations
 
-Wallet donations are paid by the donor straight to the fund owner's own mobile-money number. The wallets offer no public way to check a payment, so each donation stays **pending** until the fund owner sees it in their wallet and confirms it (an admin can also act). Only **confirmed** donations count toward totals. Every status change is logged.
+The site's main way to give is "Pay with mobile money" (Modem Pay, see below). This endpoint is the backup behind "Other ways to pay": the donor sends money straight to the fund owner's own payout number. The wallets offer no public way to check a payment, so each donation stays **pending** until the fund owner sees it in their wallet and confirms it (an admin can also act). Only **confirmed** donations count toward totals. Every status change is logged.
 
 ### POST /api/campaigns/{campaign}/donations
 
-Record a donation the donor has already sent to the owner's number, plus an optional tip sent separately to the platform's number. Transaction IDs are stored without spaces in upper case and must be unique across all donations and tips (any fund, any method). A logged-in donor is linked to the donation (for My donations).
+Backup ("Other ways to pay"): record a donation the donor has already sent to the owner's own payout number, plus an optional tip sent separately to the platform's number. Transaction IDs are stored without spaces in upper case and must be unique across all donations and tips (any fund, any method). A logged-in donor is linked to the donation (for My donations).
 
 - **Who:** Anyone (guests too); send the token to link it to your account; 60 per minute per IP
 - **Parameters:** `amount` (required, 1 or more), `payment_method` (required, one the owner has a number for), `transaction_id` (required, max 100, unique), `sender_number` (required, the wallet number paid from, right network for the method), `paid_at` (required, date-time, not in the future, within 30 days), `donor_name` (optional), `screenshot` (optional JPG/PNG/WebP, max 2 MB, stored privately as WebP), `tip_amount` (optional, 0 or at least 1), `tip_transaction_id` (required when there is a tip; must differ from `transaction_id`). Use `multipart/form-data` when sending a screenshot.
@@ -1297,7 +1297,7 @@ Turned on only when `MODEMPAY_SECRET_KEY` is a test key (`sk_test_…`). Otherwi
 
 ### POST /api/campaigns/{campaign}/donations/online
 
-Start an online payment, the first and default way to give on the site (it works for every live fund, also when the owner has no wallet number): creates a pending donation and a Modem Pay payment intent (`POST https://api.modempay.com/v1/payments`), and returns `payment_link`, Modem Pay's checkout page. The site sends the donor there.
+Start a payment for the site's one main "Pay with mobile money" button (it works for every live fund, also when the owner has no payout number; the donor chooses Wave, AfriMoney or QMoney on Modem Pay's page): creates a pending donation and a Modem Pay payment intent (`POST https://api.modempay.com/v1/payments`), and returns `payment_link`, Modem Pay's checkout page. The site sends the donor there.
 
 - **Who:** Anyone (guests too); 60 per minute per IP
 - **Parameters:** `amount` (required, at least D10, Modem Pay's minimum), `donor_name` (optional).
