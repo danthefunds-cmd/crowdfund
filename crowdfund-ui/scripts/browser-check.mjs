@@ -73,79 +73,94 @@ for (const size of [
   await send('Emulation.setTouchEmulationEnabled', { enabled: size.mobile });
   await send('Storage.clearDataForOrigin', { origin: BASE, storageTypes: 'all' });
   const S = size.name;
+  const visibleChoices = `[...document.querySelectorAll('.method-card, .method-pill')].filter((e) => e.offsetParent !== null && !e.closest('details:not([open])')).map((e) => e.textContent.trim())`;
+  const mainBtn = `[...document.querySelectorAll('.donate-box button')].find((b) => b.textContent.trim() === 'Pay with mobile money')`;
 
-  // 1. Fund whose owner has no wallet number: Pay online must show.
+  // 1. Fund whose owner has no payout number: one main button, nothing else.
   await go(`${BASE}/#/fund/${A}`);
-  await waitFor(`__q('.pay-choices') && !__q('.pay-choices').hidden && __q('.pay-choices .method-card')`);
-  const choicesA = await js(`[...document.querySelectorAll('.pay-choices .method-card')].map((e) => e.textContent.trim())`);
-  check(S, 'fund without wallet numbers shows "Pay with" with Pay online only', choicesA.length === 1 && choicesA[0].includes('Pay online'), JSON.stringify(choicesA));
+  await waitFor(mainBtn);
+  const fA = await js(`({ choices: ${visibleChoices}, other: !!__q('.donate-box .other-ways'), hint: __q('.pay-main-hint')?.textContent.trim() })`);
+  check(S, 'fund (no payout number): one "Pay with mobile money" button, no separate Wave/AfriMoney/QMoney choices', fA.choices.length === 0 && !fA.other, JSON.stringify(fA));
+  check(S, 'fund page: hint says the wallet is chosen on Modem Pay\'s page', /Modem Pay/.test(fA.hint ?? ''), fA.hint);
   check(S, 'fund page: no sideways scroll', !(await js('__overflow()')));
-  await shot(`${S}-1-fund-online-only`);
+  await shot(`${S}-01-fund-main-button`);
 
-  // 2. Donate sheet: online first and selected; tap Pay -> Modem Pay.
-  await js(`__clickText('button', 'Donate now')`);
-  await waitFor(`__q('.method-cards')`);
-  const sheet = await js(`({ first: __q('.method-cards .method-card')?.textContent.trim(), checked: __q('.method-cards input:checked')?.closest('label')?.textContent.trim(),
-    cards: document.querySelectorAll('.method-cards .method-card').length, numberShown: /\\+220|\\b8[0-9]{2} ?[0-9]{3} ?[0-9]{3}\\b/.test(__q('.sheet')?.textContent ?? '') })`);
-  check(S, 'sheet: Pay online is first and selected by default', sheet.first?.includes('Pay online') && sheet.checked?.includes('Pay online'), JSON.stringify(sheet));
-  await js(`__clickText('.chip', 'D100')`);
+  // 2. Main button -> sheet: amount, then "Pay D100 with mobile money" -> Modem Pay.
+  await js(`${mainBtn}.click()`);
+  await waitFor(`__q('.sheet .chip')`);
+  await js(`__clickText('.sheet .chip', 'D100')`);
   await sleep(200);
-  const btn = await js(`[...document.querySelectorAll('button[type=submit]')].map((b) => b.textContent.trim()).find((t) => t.startsWith('Pay'))`);
-  check(S, 'sheet: button reads "Pay D100 online"', btn === 'Pay D100 online', btn);
-  check(S, 'sheet: no wallet number shown to the donor', !sheet.numberShown);
+  const sheetA = await js(`({ choices: ${visibleChoices}, btn: __q('.sheet button[type=submit]')?.textContent.trim(), numberShown: /\\+220|\\b8[0-9]{2} ?[0-9]{3} ?[0-9]{3}\\b/.test(__q('.sheet')?.textContent ?? '') })`);
+  check(S, 'sheet: no separate wallet choices; button reads "Pay D100 with mobile money"', sheetA.choices.length === 0 && sheetA.btn === 'Pay D100 with mobile money', JSON.stringify(sheetA));
+  check(S, 'sheet: no number shown to the donor', !sheetA.numberShown);
   check(S, 'sheet: no sideways scroll', !(await js('__overflow()')));
-  await shot(`${S}-2-sheet-online`);
-  await js(`__clickText('button[type=submit]', 'Pay D100 online')`);
+  await shot(`${S}-02-sheet-main`);
+  await js(`__q('.sheet button[type=submit]').click()`);
   const host2 = await waitForHost('modempay.com');
-  check(S, 'sheet: tapping Pay redirects to Modem Pay checkout', String(host2).endsWith('modempay.com'), String(host2));
-  await shot(`${S}-3-modempay-checkout`);
+  check(S, 'sheet: tapping Pay redirects to Modem Pay\'s checkout (wallet chosen there)', String(host2).endsWith('modempay.com'), String(host2));
 
-  // 3. Fund with a Wave number: online first, Wave second.
+  // 3. Fund with a payout number: main button, and "Other ways to pay" closed by default.
   await go(`${BASE}/#/fund/${B}`);
-  await waitFor(`__q('.pay-choices .method-card')`);
-  const choicesB = await js(`[...document.querySelectorAll('.pay-choices .method-card')].map((e) => e.textContent.trim())`);
-  check(S, 'fund with Wave: Pay online first, Wave second', choicesB[0]?.includes('Pay online') && choicesB[1]?.includes('Wave'), JSON.stringify(choicesB));
-  await shot(`${S}-4-fund-wave-and-online`);
+  await waitFor(mainBtn);
+  const fB = await js(`({ choices: ${visibleChoices}, other: !!__q('.donate-box .other-ways'), open: __q('.donate-box .other-ways')?.open, summary: __q('.donate-box .other-ways summary')?.textContent.trim() })`);
+  check(S, 'fund (with payout number): "Other ways to pay" link present and closed by default', fB.other && fB.open === false && fB.summary === 'Other ways to pay' && fB.choices.length === 0, JSON.stringify(fB));
+  await shot(`${S}-03-fund-other-ways-closed`);
+  await js(`__q('.donate-box .other-ways summary').click()`);
+  await waitFor(`__q('.donate-box .other-ways').open`);
+  const ow = await js(`[...document.querySelectorAll('.donate-box .other-ways button')].map((b) => b.textContent.trim())`);
+  check(S, 'fund: opened "Other ways to pay" offers the owner\'s Wave number as a backup', ow.includes('Send to their Wave number'), JSON.stringify(ow));
+  await shot(`${S}-04-fund-other-ways-open`);
+  await js(`__clickText('.donate-box .other-ways button', 'Send to their Wave number')`);
+  await waitFor(`__q('.sheet .other-ways')`);
+  const sheetB = await js(`({ open: __q('.sheet .other-ways').open, checked: __q('.sheet .other-ways input:checked')?.value, btn: __q('.sheet button[type=submit]')?.textContent.trim() })`);
+  check(S, 'backup: sheet opens with "Other ways to pay" open and Wave selected', sheetB.open === true && sheetB.checked === 'wave' && /^Continue/.test(sheetB.btn), JSON.stringify(sheetB));
+  await js(`__clickText('.sheet .chip', 'D100')`);
+  await js(`__clickText('.sheet button[type=submit]', 'Continue')`);
+  await waitFor(`__q('.pay-box .pay-number')`);
+  const num = await js(`__q('.pay-box .pay-number').textContent.trim()`);
+  check(S, 'backup: owner-confirms flow still shows the owner\'s number and asks for the transaction ID', /871 234 567/.test(num) && !!(await js(`!!__q('#donation-txn')`)), num);
+  await shot(`${S}-05-backup-transfer-step`);
 
-  // 4. Home page card: online fund, default Pay online, tap Pay -> Modem Pay.
+  // 4. Home Donate card: fund without payout number, then fund with one.
   await go(`${BASE}/#/`);
   await waitFor(`__q('.donate-card-form select') && __q('.donate-card-form select').options.length >= 2`);
   await js(`__setVal(__q('.donate-card-form select'), '${A}')`);
-  await waitFor(`__q('.method-pill-online input')?.checked`);
+  await sleep(600);
   await js(`__clickText('.amount-pill', 'D250')`);
   await sleep(200);
-  const card = await js(`({ checked: __q('.donate-card-form input[type=radio]:checked')?.closest('label')?.textContent.trim(), firstPill: __q('.method-pills label')?.textContent.trim(),
-    btn: __q('.donate-card-form button[type=submit]')?.textContent.trim(), disabled: __q('.donate-card-form button[type=submit]')?.disabled,
-    numberShown: /\\+220/.test(__q('.donate-card-recipient')?.textContent ?? ''), recipient: __q('.donate-card-recipient')?.textContent.trim() })`);
-  check(S, 'home card: fund without wallet numbers can take donations (Pay enabled)', card.disabled === false, JSON.stringify(card));
-  check(S, 'home card: Pay online is first and the default', card.firstPill?.includes('Pay online') && card.checked?.includes('Pay online'));
-  check(S, 'home card: button reads "Pay D250", no number shown', card.btn === 'Pay D250' && !card.numberShown, card.btn);
+  const hA = await js(`({ choices: ${visibleChoices}, btn: __q('.donate-card-form button[type=submit]')?.textContent.trim(), disabled: __q('.donate-card-form button[type=submit]')?.disabled, other: !!__q('.donate-card .other-ways') })`);
+  check(S, 'home card (no payout number): takes donations, one "Pay D250 with mobile money" button, no wallet choices', hA.btn === 'Pay D250 with mobile money' && hA.disabled === false && hA.choices.length === 0 && !hA.other, JSON.stringify(hA));
   check(S, 'home page: no sideways scroll', !(await js('__overflow()')));
   await js(`__q('.donate-card').scrollIntoView()`);
-  await shot(`${S}-5-home-card-online`);
+  await shot(`${S}-06-home-card`);
   await js(`__q('.donate-card-form button[type=submit]').click()`);
-  const host5 = await waitForHost('modempay.com');
-  check(S, 'home card: tapping Pay redirects to Modem Pay checkout', String(host5).endsWith('modempay.com'), String(host5));
+  const host6 = await waitForHost('modempay.com');
+  check(S, 'home card: tapping Pay redirects to Modem Pay\'s checkout', String(host6).endsWith('modempay.com'), String(host6));
 
-  // 5. Home card, fund with Wave, choose Wave: shows the owner's number and opens the sheet (second method kept).
   await go(`${BASE}/#/`);
   await waitFor(`__q('.donate-card-form select') && __q('.donate-card-form select').options.length >= 2`);
   await js(`__setVal(__q('.donate-card-form select'), '${B}')`);
-  await waitFor(`[...document.querySelectorAll('.method-pills label')].some((l) => l.textContent.includes('Wave') && !l.querySelector('input').disabled)`);
-  await js(`[...document.querySelectorAll('.method-pills label')].find((l) => l.textContent.includes('Wave')).querySelector('input').click()`);
+  await waitFor(`__q('.donate-card .other-ways')`);
+  const hB = await js(`({ choices: ${visibleChoices}, open: __q('.donate-card .other-ways').open })`);
+  check(S, 'home card (with payout number): "Other ways to pay" closed, no visible wallet choices', hB.open === false && hB.choices.length === 0, JSON.stringify(hB));
+  await js(`__q('.donate-card .other-ways summary').click()`);
+  await waitFor(`__q('.donate-card .other-ways').open`);
+  await js(`[...document.querySelectorAll('.donate-card .other-ways .method-pill')].find((l) => l.textContent.includes('Wave')).querySelector('input').click()`);
   await js(`__clickText('.amount-pill', 'D100')`);
   await sleep(200);
-  const wave = await js(`({ recipient: __q('.donate-card-recipient')?.textContent.trim(), btn: __q('.donate-card-form button[type=submit]')?.textContent.trim() })`);
-  check(S, 'home card: Wave still works and shows the owner\'s number', /\+220 871 234 567/.test(wave.recipient) && wave.btn === 'Donate now', JSON.stringify(wave));
-  await js(`__q('.donate-card-form button[type=submit]').click()`);
-  await waitFor(`__q('.sheet .method-cards')`);
-  const sheetB = await js(`({ first: __q('.sheet .method-cards .method-card')?.textContent.trim(), checked: __q('.sheet .method-cards input:checked')?.closest('label')?.textContent.trim() })`);
-  check(S, 'home card -> sheet: Wave preselected, Pay online still listed first', sheetB.first?.includes('Pay online') && sheetB.checked?.includes('Wave'), JSON.stringify(sheetB));
-  await js(`__clickText('.sheet button[type=submit]', 'Continue')`);
-  await waitFor(`__q('.pay-box')`);
-  const waveSheet = await js(`__q('.pay-number')?.textContent.trim()`);
-  check(S, 'home card: Wave opens the transfer step with the owner\'s number', /871 234 567/.test(waveSheet ?? ''), waveSheet);
-  await shot(`${S}-6-home-card-wave-sheet`);
+  const hW = await js(`({ recipient: __q('.donate-card-recipient')?.textContent.trim(), btn: __q('.donate-card-form button[type=submit]')?.textContent.trim() })`);
+  check(S, 'home card backup: Wave shows the owner\'s number, button "Continue with Wave"', /\+220 871 234 567/.test(hW.recipient) && hW.btn === 'Continue with Wave', JSON.stringify(hW));
+  await shot(`${S}-07-home-card-other-ways`);
+
+  // 5. No page presents Wave, AfriMoney or QMoney as separate choices.
+  for (const page of ['/#/', '/#/browse', `/#/fund/${A}`, `/#/fund/${B}`, '/#/how-it-works', '/#/faq', '/#/about', '/#/terms']) {
+    await send('Page.navigate', { url: 'about:blank' }); // load each page fresh, with nothing left open by earlier steps
+    await sleep(200);
+    await go(`${BASE}${page}`);
+    await sleep(900);
+    const sweep = await js(`({ choices: ${visibleChoices}, text: /(pay|give|donate|send) with (wave|afrimoney|qmoney)\\b|each fund shows the ones/i.test(document.querySelector('main')?.innerText ?? document.body.innerText) })`);
+    check(S, `page ${page}: no separate Wave/AfriMoney/QMoney choices`, sweep.choices.length === 0 && !sweep.text, JSON.stringify(sweep));
+  }
 
   // 6. Admin: record a simulated payout.
   await go(`${BASE}/#/admin`);
@@ -154,26 +169,28 @@ for (const size of [
   await waitFor(`__q('.admin-menu')`);
   await go(`${BASE}/#/admin/payouts`);
   await waitFor(`__q('.payout-fund')`);
-  const before = await js(`[...document.querySelectorAll('.payout-fund dd')].map((d) => d.textContent.trim())`);
   await js(`const f = __q('.payout-form'); __setVal(f.querySelector('input[type=number]'), '200'); __setVal(f.querySelectorAll('input')[1], 'Browser check (${S})'); f.requestSubmit()`);
   await waitFor(`__q('.alert-success')`);
-  const after = await js(`({ dd: [...document.querySelectorAll('.payout-fund dd')].map((d) => d.textContent.trim()), msg: __q('.alert-success').textContent.trim(), warn: __q('.alert-warning')?.textContent.trim() })`);
-  check(S, 'admin: payout recorded, paid out up D200 and balance down D200', after.msg.includes('Simulated payout recorded'), `before ${JSON.stringify(before)} after ${JSON.stringify(after.dd)}`);
-  check(S, 'admin: page says payouts are simulated and real ones need a business account and identity checks', /business account/.test(after.warn) && /identity checks/.test(after.warn));
+  const pay = await js(`({ msg: __q('.alert-success').textContent.trim(), warn: __q('.alert-warning')?.textContent.trim() })`);
+  check(S, 'admin: simulated payout recorded; page says real payouts need a business account and identity checks', pay.msg.includes('Simulated payout recorded') && /business account/.test(pay.warn) && /identity checks/.test(pay.warn), pay.msg);
   check(S, 'admin payouts: no sideways scroll', !(await js('__overflow()')));
-  await shot(`${S}-7-admin-payouts`);
+  await shot(`${S}-08-admin-payouts`);
 
-  // 7. Owner sees collected / paid out / balance on My funds.
+  // 7. Owner: My funds figures and "My payout numbers" on My account.
   await js(`sessionStorage.clear(); localStorage.setItem('crowdfund_user_session', ${JSON.stringify(JSON.stringify(seed.owner_session))})`);
   await go(`${BASE}/#/my-funds`);
-  await send('Page.reload', { ignoreCache: true }); // the site reads the saved login when it loads
+  await send('Page.reload', { ignoreCache: true });
   await sleep(500);
   await go(`${BASE}/#/my-funds`);
   await waitFor(`__q('.my-fund-online')`);
   const owner = await js(`__q('.my-fund-online').textContent.trim()`);
   check(S, 'owner: My funds shows collected online, paid out and balance', /collected/.test(owner) && /paid out/.test(owner) && /balance/.test(owner), owner);
-  check(S, 'my funds: no sideways scroll', !(await js('__overflow()')));
-  await shot(`${S}-8-my-funds-online`);
+  await go(`${BASE}/#/account`);
+  await waitFor(`[...document.querySelectorAll('.account-section-title')].some((h) => /payout numbers/.test(h.textContent))`);
+  const acct = await js(`({ titles: [...document.querySelectorAll('.account-section-title')].map((h) => h.textContent.trim()), oldName: /mobile-money numbers/i.test(document.querySelector('main')?.innerText ?? '') })`);
+  check(S, 'My account: section is called "My payout numbers"', acct.titles.includes('My payout numbers') && !acct.oldName, JSON.stringify(acct));
+  check(S, 'my account: no sideways scroll', !(await js('__overflow()')));
+  await shot(`${S}-09-my-account-payout-numbers`);
 }
 
 ws.close(); browser.kill(); await sleep(300); rmSync(profile, { recursive: true, force: true });

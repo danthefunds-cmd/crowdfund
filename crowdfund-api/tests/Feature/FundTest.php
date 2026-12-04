@@ -74,7 +74,7 @@ class FundTest extends TestCase
         $this->postJson('/api/campaigns', $this->fund())->assertUnauthorized();
 
         Sanctum::actingAs(User::factory()->create()); // no numbers saved
-        $this->postJson('/api/campaigns', $this->fund())->assertJsonValidationErrors('payment_numbers');
+        $this->postJson('/api/campaigns', $this->fund())->assertJsonValidationErrors(['payment_numbers' => 'Add a payout number']);
         $this->assertSame(0, Campaign::count());
     }
 
