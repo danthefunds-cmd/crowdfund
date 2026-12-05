@@ -4,12 +4,28 @@ Automated tests for the Laravel API (PHPUnit 12 through `php artisan test`). Eac
 
 | | |
 |---|---|
-| Run | 2026-12-04 23:10 UTC |
+| Run | 2026-12-05 10:50 UTC |
 | Command | `php artisan test --log-junit junit.xml` in `crowdfund-api` |
 | Environment | PHP 8.5.4, Laravel 13, MySQL 8.4, Linux |
 | Database | `crowdfund_test` only (forced in `phpunit.xml`; `tests/TestCase.php` refuses any database not ending in `_test`), rebuilt for every run |
 | Outside services | None in the automated tests: Modem Pay is simulated (faked from its documentation), real HTTP calls are blocked and test keys are made up |
 | Result | **102 of 102 test cases passed** (76 test methods, 508 assertions) |
+
+## Test plan
+
+| Item | Plan |
+|---|---|
+| Objective | Show that the system meets every functional requirement (FR-01 to FR-14) and non-functional requirement (NFR-01 to NFR-08) through the acceptance criteria in the report (Section 3.4), covering the use cases and user stories. |
+| In scope | Registration and login, phone-number rules, funds, donations and the backup route, duplicate transaction IDs, owner confirmation and the status log, admin actions, roles and permissions, the Modem Pay integration and its webhook, payouts, image compression, and the payment and payout screens in a browser. |
+| Out of scope | The wallet apps themselves; Modem Pay's own service beyond one manual end-to-end test; Modem Pay live mode; load and penetration testing; automated tests of the React pages other than the payment and payout screens (checked by hand). |
+| Test levels and types | Unit tests (phone rules, image conversion); feature tests that send real HTTP requests to the API and check responses, validation messages, status codes, authorisation and database state; the browser check below (headless Chromium, desktop and phone); one manual end-to-end payment against Modem Pay's test service (D7 to D9); lint and build of the website. |
+| Traceability | Test IDs by area (AUTH, PHONE, FUND, DON, DUP, REP, OWN, ADM, PERM, MP, PAY, SPD, SITE; UI for the browser check). The report maps every requirement to the IDs that check it. Reliability (NFR-08): MP-05 to MP-07, MP-10, MP-12 to MP-14, DUP-02, OWN-01, OWN-04, PAY-03. |
+| Environment | See the run details above. Tests use only `crowdfund_test`; the browser check runs a separate copy of the app on that database. |
+| Test data | Made-up users and funds created by each test and rolled back afterwards; the browser check wipes and seeds `crowdfund_test` with made-up people (`scripts/browser-seed.php`). No real user data. Modem Pay keys are made up and its responses simulated. |
+| When tests run | The full automated suite after every code change, before it is committed; the browser check after changes to the payment or payout screens. This file is regenerated from the latest run. |
+| Entry criteria | `crowdfund_test` exists and the app's MySQL user can use it (`scripts/setup-test-db.sh` prints OK); `composer install` and `npm install` have been run. |
+| Pass (exit) criteria | Every automated test case passes; every browser check passes; each requirement has at least one passing test; every failure met is recorded below with its cause, fix and retest. |
+| Risks | Unstable internet can time out the browser check's real redirect to Modem Pay (the app fails cleanly; the check is rerun); Modem Pay's real service was exercised only once; screens outside the browser check rely on manual checks. |
 
 ## Summary by area
 
