@@ -261,6 +261,7 @@ const NFR = [
   ['NFR-05 Maintainability', 'Payment methods configured in `config/payments.php` behind a `PaymentMethod` interface; documented API; diagrams generated from source; automated tests.'],
   ['NFR-06 Testability', 'Tests run on a separate MySQL database `crowdfund_test`; the test setup refuses any database whose name does not end in `_test`; outside services are faked.'],
   ['NFR-07 Portability', 'Runs on any machine with PHP 8.3+, MySQL 8 and Node.js; site and API served from one address.'],
+  ['NFR-08 Reliability', 'The site keeps working, and keeps its data correct, when something goes wrong. If Modem Pay refuses or cannot be reached, the donor gets a clear message and no half-made donation is left. A webhook delivered twice, late, out of order or before its secret is set never counts a payment twice or changes a settled donation (with no secret it answers 503 so Modem Pay retries). A status change and its log line are saved together in one database transaction. Unique indexes and row locks stop duplicate transaction IDs and double payouts even when requests arrive at the same moment.'],
 ];
 C.push(...table(['Requirement', 'Description'], NFR, [2200, 6826], 'Non-functional requirements'));
 C.push(H2('3.4 Testable acceptance criteria'));
@@ -281,6 +282,7 @@ C.push(...table(['Req.', 'Acceptance criterion', 'Test IDs'], [
   ['FR-14', 'The admin sees, per fund, money collected online (confirmed Modem Pay donations only), paid out and the balance, and records payouts (amount, optional note) that cannot exceed the balance; payouts are simulated in test mode; the owner sees the same figures on My funds.', 'PAY-01 to PAY-06, UI-25, UI-27, UI-54, UI-56'],
   ['FR-13', 'A bad signature gives 400 and changes nothing; a duplicate webhook is handled once; a failed payment stays pending; a wrong amount, live-mode event or guessed reference never confirms; without a test key the option is off; a fund without payout numbers still takes donations. In a real browser: one "Pay with mobile money" button redirects to Modem Pay, "Other ways to pay" is closed by default and still reaches the owner\'s number, and no page shows separate wallet choices.', 'MP-01 to MP-17, UI-01 to UI-24, UI-30 to UI-53'],
   ['NFR-03', 'A large photo becomes WebP at the set width within the size budget; large responses are gzipped when the browser accepts it.', 'SPD-01 to SPD-06'],
+  ['NFR-08', 'Modem Pay refusing, failing with a reason, or timing out leaves no donation and a clear 502 message; a webhook before the secret is set gives 503; the same webhook three times is handled once; a late success cannot revive an expired donation; a wrong amount, live-mode event or guessed reference never confirms; the database refuses a duplicate transaction ID; a second status change gives 409; a status change and its log row are saved together; a payout above the balance is refused.', 'MP-05 to MP-07, MP-10, MP-12 to MP-14, DUP-02, OWN-01, OWN-04, PAY-03'],
 ], [900, 6026, 2100], 'Acceptance criteria and the tests that check them'));
 C.push(H2('3.5 Data requirements'));
 C.push(...table(['Data', 'Rules'], [
@@ -494,11 +496,26 @@ D.push(...table(['Requirement', 'Where it is in the React code'], [
 
 // ---- 7 Testing
 D.push(H1('7. Testing'));
-D.push(H2('7.1 Approach'));
+D.push(H2('7.1 Test plan'));
+D.push(...table(['Item', 'Plan'], [
+  ['Objective', 'Show that the system meets every functional requirement (FR-01 to FR-14) and non-functional requirement (NFR-01 to NFR-08) through the acceptance criteria in Section 3.4, covering the use cases and user stories.'],
+  ['In scope', 'Registration and login, phone-number rules, funds, donations and the backup route, duplicate transaction IDs, owner confirmation and the status log, admin actions, roles and permissions, the Modem Pay integration and its webhook, payouts, image compression, and the payment and payout screens in a browser.'],
+  ['Out of scope', 'The wallet apps themselves; Modem Pay\'s own service beyond one manual end-to-end test; Modem Pay live mode; load and penetration testing; automated tests of the React pages other than the payment and payout screens (checked by hand).'],
+  ['Test levels and types', 'Unit tests (phone rules, image conversion); feature tests that send real HTTP requests to the API and check responses, validation messages, status codes, authorisation and database state; a browser check in headless Chromium at desktop and phone sizes; one manual end-to-end payment against Modem Pay\'s test service; lint and build of the website.'],
+  ['Traceability', 'Each test has an ID by area (AUTH, PHONE, FUND, DON, DUP, REP, OWN, ADM, PERM, MP, PAY, SPD, SITE, and UI for the browser check). Section 3.4 maps every requirement to the IDs that check it.'],
+  ['Environment', 'PHP 8.5, Laravel 13, PHPUnit 12, MySQL 8.4, Node.js 26, headless Chromium, on Ubuntu. Tests use only the database `crowdfund_test`; the browser check runs a separate copy of the app on that database.'],
+  ['Test data', 'Made-up users and funds created by each test and rolled back afterwards; the browser check wipes and seeds `crowdfund_test` with made-up people (`scripts/browser-seed.php`). No real user data is used. Modem Pay keys in tests are made up and its responses are simulated.'],
+  ['When tests run', 'The full automated suite runs after every code change, before it is committed; the browser check runs after changes to the payment or payout screens. The test table is regenerated from the latest run.'],
+  ['Entry criteria', '`crowdfund_test` exists and the app\'s MySQL user can use it (`scripts/setup-test-db.sh` prints OK); `composer install` and `npm install` have been run.'],
+  ['Pass (exit) criteria', 'Every automated test case passes; every browser check passes; each requirement has at least one passing test; every failure met is recorded with its cause, fix and retest (Section 7.5).'],
+  ['Risks', 'Unstable internet can time out the browser check\'s real redirect to Modem Pay (the app fails cleanly; the check is rerun); Modem Pay\'s real service was exercised only once; screens outside the browser check rely on manual checks.'],
+  ['Deliverables', '`docs/TESTING.md` (generated from the JUnit log by `scripts/test-table.py`, with the browser results), the failures list, and the screenshots in Section 7.6.'],
+], [2000, 7026], 'Test plan'));
+D.push(H3('How the tests are run'));
 D.push(...bullets([
   '**Automated API tests** (PHPUnit through `php artisan test`): feature tests send real HTTP requests to the API and check responses and database state; unit tests check the phone rules and image conversion.',
   '**Separate database:** tests use the MySQL database `crowdfund_test`, forced in `phpunit.xml`. `tests/TestCase.php` stops the run if the database name does not end in `_test`, so the real data can never be touched.',
-  '**No outside calls:** Modem Pay\'s responses are simulated (its API is faked from its documentation), real HTTP requests are blocked, and the keys used in tests are made up. The automated Modem Pay tests (MP-01 to MP-16) therefore check this application\'s handling of Modem Pay; the one end-to-end test against Modem Pay\'s test service is described in Section 6.5.',
+  '**No outside calls:** Modem Pay\'s responses are simulated (its API is faked from its documentation), real HTTP requests are blocked, and the keys used in tests are made up. The automated Modem Pay tests (MP-01 to MP-17) therefore check this application\'s handling of Modem Pay; the one end-to-end test against Modem Pay\'s test service is described in Section 6.5.',
   '**Browser check:** a real browser (headless Chromium, `crowdfund-ui/scripts/browser-check.mjs`) drives the site at desktop (1280×900) and phone (390×844, touch) sizes against a copy of the app on the test database: the one "Pay with mobile money" button and its redirect to Modem Pay\'s test checkout, the closed "Other ways to pay" backup, a sweep of eight pages for separate wallet choices, "My payout numbers", recording a payout and the owner\'s figures, with no sideways scrolling (Section 7.4).',
   '**Website checks:** `npm run lint` and `npm run build`; other pages were checked by hand during development.',
 ]));

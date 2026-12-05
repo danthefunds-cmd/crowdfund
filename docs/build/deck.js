@@ -156,7 +156,7 @@ const placeholderShot = (slide, x, y, w, h, what) => {
     { text: 'Rules every test checks: ', options: { bold: true, color: GREEN } },
     { text: 'a transaction ID is used only once anywhere · only confirmed donations count · every status change is logged (who, when, old and new status) · numbers follow PURA\'s 9-digit plan.' },
   ], { x: 0.5, y: 4.0, w: 9, h: 0.9, fontSize: 14 });
-  s.addNotes('Three kinds of user. The full SRS in the report has 14 functional and 7 non-functional requirements, each with an acceptance criterion linked to the tests.');
+  s.addNotes('Three kinds of user. The full SRS in the report has 14 functional and 8 non-functional requirements, each with an acceptance criterion linked to the tests.');
 }
 
 // ---- 5 Design
