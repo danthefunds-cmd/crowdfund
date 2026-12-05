@@ -197,7 +197,7 @@ C.push(...table(['User', 'Who they are', 'What they need'], [
 C.push(H1('2. Feasibility study'));
 C.push(H2('2.1 Technical feasibility'));
 C.push(P('The system uses mature, free and well-documented tools: React 19 with Vite for the website, Laravel 13 (PHP 8.5) with Laravel Sanctum for the API, and MySQL 8.4 for data. All of them run on an ordinary laptop with Ubuntu. Image processing uses PHP\'s GD extension with WebP support. No special hardware is needed. A Cloudflare quick tunnel gives the locally running site a public https address for demonstrations and for Modem Pay\'s webhook.'));
-C.push(P('The main technical constraint is outside the system: Wave, AfriMoney and QMoney do not offer a public API to verify a transaction. The design therefore records the payment details and lets the person who received the money confirm it. The code keeps a place for an automatic check (`app/Payments/Drivers/Wave.php`) if API access becomes available.'));
+C.push(P('The main technical constraint is outside the system: Wave, AfriMoney and QMoney do not offer a public API to verify a transaction. The design therefore sends the main payment through Modem Pay (test mode), whose signed webhook confirms it, and, for the backup route of paying the owner\'s own number, records the payment details and lets the person who received the money confirm it. The code keeps a place for an automatic check (`app/Payments/Drivers/Wave.php`) if API access becomes available.'));
 C.push(H2('2.2 Economic feasibility'));
 C.push(...bullets([
   'All software used is free and open source (Laravel, React, Vite, MySQL, Mermaid for diagrams).',
@@ -370,7 +370,7 @@ D.push(P('Low-fidelity wireframes were drawn for the main screens before styling
 const wfs = [
   ['wireframe-home.png', 'Home page', 'Slideshow with a short introduction, a quick "Donate now" card, site statistics and the current funds.'],
   ['wireframe-browse.png', 'Browse funds', 'Search box and category filter above a grid of fund cards with progress bars.'],
-  ['wireframe-fund.png', 'Fund page', 'Photo, story and organiser on the left; amount raised, Donate button, payment methods and recent confirmed donations on the right.'],
+  ['wireframe-fund.png', 'Fund page', 'Photo, story and organiser on the left; amount raised, the "Pay with mobile money" button with a closed "Other ways to pay" link, and recent confirmed donations on the right.'],
   ['wireframe-donate-pay.png', 'Backup ("Other ways to pay"), step 2', 'The owner\'s number with a copy button, the transaction ID, the number paid from, the payment time and an optional screenshot.'],
   ['wireframe-start-fund.png', 'Start a fund', 'Title, category, goal, story and photo; a note that the fund waits for approval.'],
   ['wireframe-my-funds.png', 'My funds', '"Donations waiting for you" with the warning note and Confirm / Reject for each donation, above the list of the owner\'s funds.'],
@@ -428,7 +428,7 @@ D.push(shot('My account page with "My payout numbers" (Wave, AfriMoney and QMone
 D.push(H2('6.2 Starting and approving a fund'));
 D.push(P('`CampaignController::store` checks that the owner has a usable payout number, validates the form and stores the photo through `App\\Support\\FundImage`, which converts it to a 1200 px WebP and a 600 px card image within fixed size budgets. New funds have no `approved_at` and stay private until an admin approves them in the admin area (`Admin\\FundController`).'));
 D.push(shot('Start a fund form'));
-D.push(shot('fund page with photo, progress bar and payment methods'));
+D.push(shot('fund page with photo, progress bar and the "Pay with mobile money" button'));
 D.push(H2('6.3 Donating and owner confirmation'));
 D.push(P('`DonationController::store` validates the donation. The transaction ID is normalised (spaces removed, upper case) and checked against all donations and tips; the database\'s unique index stops two identical submissions arriving at the same moment. The donation and its first history line are saved in one transaction. An optional screenshot is shrunk in the browser and re-encoded on the server by `PaymentScreenshot` to a private WebP.'));
 D.push(P('Owners see pending donations to their funds in "Donations waiting for you" (`IncomingDonationController`, `WaitingDonations.jsx`) with the note "Confirm only after you see this payment in your wallet." Confirm and Reject call `Donation::review()`:'));
@@ -447,7 +447,7 @@ D.push(...code([
   '}',
 ]));
 D.push(P('Because the update only matches a Pending row, two people (or a person and Modem Pay) can never both change the same donation. Only confirmed donations are summed for totals (`Campaign::scopeWithTotals`).'));
-D.push(shot('Donate sheet, step 1: amount and payment method'));
+D.push(shot('Donate sheet, step 1: amount and the "Pay D… with mobile money" button'));
 D.push(shot('backup "Other ways to pay", step 2: owner\'s number, transaction ID, number paid from, payment time, screenshot'));
 D.push(shot('error "This transaction ID has already been used."'));
 D.push(shot('My funds: Donations waiting for you with Confirm and Reject'));
